@@ -1,1 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends Vocab Arcade: The Screamer</title>
+<style>
+:root{--paper:#FAF3E4;--ink:#2E2438;--red:#D9433B;--teal:#3E8E8C;--yel:#F2B33D;--ok:#3E8E5C;--bad:#D9433B}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#2E2438 url(bg-texture.jpg);color:var(--ink);font:17px/1.5 Georgia,serif}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+button{font:700 1rem "Courier New",monospace;cursor:pointer;color:var(--ink);background:var(--yel);border:3px solid var(--ink);border-radius:14px;padding:10px 18px;box-shadow:0 5px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:4px solid var(--teal);outline-offset:3px}
+#pre{position:fixed;inset:0;z-index:100;background:var(--ink);color:var(--yel);display:grid;place-items:center;font:900 3rem "Courier New",monospace;transition:transform .8s}
+#pre.out{transform:translateY(-100%)}
+#pre span{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.2}}
+header{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--ink);color:var(--paper);border-bottom:4px solid var(--red);font-family:"Courier New",monospace}
+.brand{font-weight:900;color:var(--yel);margin-right:auto}
+.cells{display:flex;gap:5px}.cells i{width:16px;height:16px;border:2px solid var(--paper);border-radius:4px}.cells i.on{background:var(--yel)}
+header button{padding:4px 10px;box-shadow:none;font-size:.9rem}
+main{max-width:960px;margin:0 auto;padding:18px}
+.screen{display:none;animation:fi .5s}.screen.active{display:block}@keyframes fi{from{opacity:0;transform:translateY(14px)}}
+.paper{background:var(--paper);border:4px solid var(--ink);border-radius:18px;box-shadow:0 8px 0 rgba(0,0,0,.5);padding:20px}
+h1,h2{font-family:"Courier New",monospace;margin:.2em 0}
+.center{text-align:center}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.reel{background:var(--paper);border:4px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:10px;text-align:left;display:block;width:100%}
+.reel img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:3px solid var(--ink)}
+.reel b{display:block;font-family:"Courier New",monospace}
+.stars{color:var(--yel);-webkit-text-stroke:1px var(--ink);letter-spacing:2px}
+.stage img.hero{width:100%;max-height:220px;object-fit:cover;border-radius:12px;border:3px solid var(--ink)}
+.bar{height:14px;background:#d9cdb5;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--teal);width:100%}
+.bar.hot i{background:var(--red);animation:fl .5s steps(2) infinite}@keyframes fl{50%{opacity:.3}}
+.stmt{font-size:1.3rem;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.opt{flex:1 1 200px}
+.ok{background:#bfe5c9!important}.no{background:#f4bcb7!important}
+.sk{animation:sk .4s}@keyframes sk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.blank{display:inline-block;min-width:110px;border-bottom:4px solid var(--red);text-align:center;font-weight:700;cursor:pointer;color:var(--teal)}
+.blank.sel{background:#fff0c4}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match button{text-align:left;box-shadow:0 3px 0 var(--ink)}
+.match .sel{background:var(--teal);color:#fff}
+.match .lock{background:#bfe5c9;opacity:1}
+.ex{margin-top:10px;padding:10px;background:#fff0c4;border-radius:10px;border:2px dashed var(--ink)}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.65);display:none;place-items:center;padding:14px}
+#modal.on{display:grid}
+#modal .paper{max-width:480px;width:100%}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:90}
+.toast{background:var(--ink);color:var(--yel);padding:8px 16px;border-radius:20px;margin-top:6px;font-family:"Courier New",monospace}
+.fl{position:fixed;z-index:80;font:900 1.6rem "Courier New",monospace;color:var(--yel);-webkit-text-stroke:1px var(--ink);pointer-events:none;animation:up 1s forwards}@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.cf{position:fixed;top:-10px;width:10px;height:14px;z-index:95;animation:fall 2.2s linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.rowline{display:flex;justify-content:space-between;border-bottom:2px dotted var(--ink);padding:4px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre"><span>PLAY ▶</span></div>
+<header>
+  <div class="brand">📼 FRIENDS VOCAB ARCADE</div>
+  <div class="cells" id="cells" aria-label="Progress"></div>
+  <div id="score" aria-live="polite">SCORE 0</div>
+  <button id="btnSound" aria-label="Toggle sound">🔊</button>
+  <button id="btnMap" aria-label="Open level map">🗺️ MAP</button>
+</header>
+<main>
+  <section class="screen active paper center" id="intro">
+    <h1>☕ The Screamer</h1>
+    <p>Step into Central Perk. Five episodes of everyday English are waiting: customer service, a screaming date, backstage theater, 90s dating slang and a timed bonus round.</p>
+    <p>Play the levels in any order. Keyboard: ← → to answer, Enter to continue, Esc to leave.</p>
+    <button id="btnStart" aria-label="Start the game">START ▶</button>
+  </section>
+  <section class="screen" id="map"><h2 style="color:#FAF3E4">Choose a reel</h2><div class="map" id="reels"></div><div class="center" id="finalWrap" style="margin-top:18px"></div></section>
+  <section class="screen paper stage" id="scene"><div class="row"><button data-act="map" aria-label="Back to map">◀ BACK TO MAP</button><b id="sTitle" style="align-self:center"></b></div><div id="stage"></div></section>
+  <section class="screen paper center" id="finale"></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="paper" id="mbox"></div></div>
+<div id="toasts" aria-live="polite"></div>
 
+<script>
+(function(){"use strict";
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const refreshIcons=()=>{/* emoji icons: nothing to refresh */};
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;$("#toasts").appendChild(t);setTimeout(()=>t.remove(),2200);}
+function popFloat(txt,el){const r=(el||document.body).getBoundingClientRect();const d=document.createElement("div");d.className="fl";d.textContent=txt;d.style.left=clamp(r.left+r.width/2-30,4,innerWidth-90)+"px";d.style.top=clamp(r.top,60,innerHeight-60)+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),1000);}
+function spawnConfetti(){const cs=["#D9433B","#3E8E8C","#F2B33D","#3E8E5C"];let h="";for(let i=0;i<40;i++)h+='<div class="cf" style="left:'+Math.random()*100+'%;background:'+cs[i%4]+';animation-delay:'+Math.random()*.6+'s"></div>';const w=document.createElement("div");w.innerHTML=h;document.body.appendChild(w);setTimeout(()=>w.remove(),3200);}
+
+/* ===== audio (synthesized) ===== */
+let ac=null,muted=false;
+function initAudio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}}
+function tone(f,d,type,vol,when){if(muted||!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);}
+function noiseBurst(d,vol){if(muted||!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol||.08;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start();}
+const SFX={click:()=>tone(520,.06,"square",.06),flip:()=>tone(300,.1,"triangle",.08),correct:()=>{tone(660,.12,"triangle");tone(880,.18,"triangle",.12,.1);},wrong:()=>tone(150,.3,"sawtooth",.1),match:()=>{tone(700,.1,"sine");tone(1000,.15,"sine",.1,.08);},fanfare:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.25,"square",.08,i*.14)),tick:()=>tone(900,.03,"square",.04),cheer:()=>{noiseBurst(.8,.1);SFX.fanfare();}};
+
+/* ===== persistence ===== */
+const KEY="friendsArcade_v1";
+let save={lv:{},muted:false};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.lv)save=s;}catch(e){}
+muted=!!save.muted;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+
+/* ===== data ===== */
+const SCENES=[
+{id:"phone",num:1,title:"The Hold Music",char:"Phoebe",color:"#3E8E8C",slide:"slide-005.jpg",tag:"Fill in the blanks",obj:"Complete each sentence with the right customer-service phrase.",tip:"One word in the bank is a decoy.",flavor:"Phoebe has been waiting on the line for 24 hours."},
+{id:"scream",num:2,title:"The Screamer",char:"Ross",color:"#D9433B",slide:"slide-009.jpg",tag:"True or False",obj:"Judge each statement. After every answer, read the explanation and press NEXT.",tip:"Left arrow = TRUE, right arrow = FALSE.",flavor:"Ross is sure that Tommy is hiding something."},
+{id:"theater",num:3,title:"Backstage Pass",char:"Estelle",color:"#F2B33D",slide:"slide-006.jpg",tag:"Multiple choice",obj:"Choose the correct meaning. One attempt per question.",tip:"The characters react to your answer.",flavor:"Estelle is working the dressing room."},
+{id:"slang",num:4,title:"90s Dating Slang",char:"Joey",color:"#8A5A9A",slide:"slide-007.jpg",tag:"Match the Meaning",obj:"Click a word, then click its meaning. Find all 6 pairs.",tip:"Example: WORD · boasts → MEANING · proudly has.",flavor:"Joey explains how dating worked in the 90s."},
+{id:"bonus",num:5,title:"Rush Hour at Central Perk",char:"Monica",color:"#3E8E5C",slide:"slide-008.jpg",tag:"Timed bonus round",obj:"Answer questions from every topic before 750 seconds run out.",tip:"Streaks multiply your points. The timer flashes red at the end.",flavor:"Monica needs every order right."}];
+const FILL=[["Phoebe: “My ___ expires tomorrow.”","warranty"],["Rachel: “Are you still ___?”","on hold"],["Ross: “800 is ___. 801 is Utah.”","toll-free"],["Joey: “I gotta ___ for tickets tonight.”","double-check"]];
+const FILL_BANK=["warranty","on hold","toll-free","double-check","plus one"];
+const TF=[
+["Phoebe was trying to call a toll-free number in Utah.",false,"800 is toll-free. Phoebe accidentally called an 801 number, a paid call to Utah."],
+["Tommy screamed at Ross because Ross actually spilled hot coffee on him.",false,"Ross only almost spilled the coffee. Tommy snapped anyway."],
+["Joey jokingly claimed he gave up a job “declawing cats” to act in the play.",true,"The joke matches Kate giving up her soap opera job."],
+["Kate stays in New York because she falls in love with Joey.",false,"Kate blew Joey off to take a job on General Hospital in Los Angeles."],
+["A baby chick going “doody” in Tommy’s hand finally shows the friends the truth.",true,"Tommy screams at the bird, the friends see the truth, and Tommy leaves."]];
+/* quiz item: [question, correct, wrong1, wrong2, explanation] */
+const MC=[
+["What is an understudy?","An actor who learns a role to replace the regular actor","A theater critic","A ticket seller","Estelle: “Exactly, darling, the backup star!”"],
+["“Joey Tribbiani gives an uneven performance.” What does it mean?","Good in some parts, bad in others","Perfect from start to finish","Completely silent","Ouch. A polite way to deliver a bad review."],
+["Estelle asks, “Do they have representation?” She means…","A professional agent or manager","A costume","A good seat","Representation means someone books your jobs."],
+["Who is Kate’s understudy?","Lauren","Estelle","Rachel","Lauren was ignored until Joey used her to say goodbye to Kate."]];
+const BONUS=[
+["A company’s written promise to repair a broken product is a…","warranty","plus one","understudy","Warranty: a written promise to repair or replace."],
+["A phone number that costs the caller nothing is…","toll-free","on hold","bad news","Toll-free numbers start with 800."],
+["“He dumped me the next day” means he…","ended the relationship suddenly","fell asleep","bought a gift","Dump someone: to end a relationship suddenly."],
+["To “blow someone off” is to…","ignore or reject them","help them","call them","Blow off: ignore, cancel plans rudely, or reject."],
+["To “pass out” is to…","fall asleep suddenly from exhaustion or alcohol","hand out flyers","leave a theater","Pass out: to collapse into sleep."],
+["“I think he’s gonna snap” means he will…","lose control of his anger","take a photo","break a pencil","Snap: suddenly lose control and yell."],
+["Ross says Tommy is “bad news.” Tommy is…","dangerous and will cause trouble","a reporter","a good dancer","Bad news: a person who will certainly cause trouble."],
+["Your “plus one” is…","a guest you bring to an event","your second job","an extra ticket price","Plus one: a guest you bring to a formal event."],
+["“You must be going crazy” means you are…","losing your mind in frustration","very happy","very sleepy","Go crazy: lose your mind in intense frustration."]];
+const PAIRS=[["dump someone","to end a romantic relationship suddenly"],["blow someone off","to ignore or reject someone"],["pass out","to fall asleep suddenly from exhaustion"],["understudy","an actor who replaces the regular actor"],["representation","having a professional agent"],["uneven performance","good in parts, bad in others"]];
+const RANKS=[[0,"Extra at Central Perk"],[500,"Waiter in Training"],[1200,"Regular on the Orange Couch"],[2000,"Guest Star"],[2800,"Friends Superfan"]];
+
+/* ===== state and cleanup ===== */
+let cleanups=[],g=null,cur=null,tm=null;
+function setCleanup(fn){cleanups.push(fn);}
+function runCleanup(){cleanups.forEach(f=>{try{f();}catch(e){}});cleanups=[];}
+function startTimer(sec,tick,end){stopTimer();const t0=Date.now();tm=setInterval(()=>{const r=sec-(Date.now()-t0)/1000;tick(clamp(r/sec,0,1),r);if(r<=0){stopTimer();end();}},250);}
+function stopTimer(){if(tm){clearInterval(tm);tm=null;}}
+function addKey(fn){document.addEventListener("keydown",fn);setCleanup(()=>document.removeEventListener("keydown",fn));}
+const ph=(c,col)=>"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g"><stop offset="0" stop-color="'+col+'"/><stop offset="1" stop-color="#2E2438"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><text x="320" y="230" font-size="160" text-anchor="middle" fill="#fff" font-family="Georgia">'+c+'</text></svg>');
+const img=(f,c,col,alt,cls)=>'<img class="'+(cls||"")+'" src="'+f+'" alt="'+alt+'" loading="eager" data-ph="'+ph(c,col)+'" onerror="this.onerror=null;console.warn(\'missing asset: '+f+'\');this.src=this.dataset.ph">';
+
+/* ===== HUD, map, screens ===== */
+function total(){return SCENES.reduce((a,s)=>a+((save.lv[s.id]||{}).best||0),0);}
+function stars(){return SCENES.reduce((a,s)=>a+((save.lv[s.id]||{}).stars||0),0);}
+function updateHUD(){$("#score").textContent="SCORE "+total();$("#cells").innerHTML=SCENES.map(s=>'<i class="'+(save.lv[s.id]?"on":"")+'"></i>').join("");}
+function renderSound(){$("#btnSound").textContent=muted?"🔇":"🔊";}
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));window.scrollTo(0,0);}
+function renderMap(){
+  $("#reels").innerHTML=SCENES.map(s=>{const l=save.lv[s.id];
+    return '<button class="reel" data-id="'+s.id+'" aria-label="Level '+s.num+': '+s.title+'">'+img(s.slide,s.num,s.color,s.title)+'<b>'+s.num+'. '+s.title+'</b><small>'+s.char+' · '+s.tag+'</small><div class="stars">'+(l?"★".repeat(l.stars)+"☆".repeat(3-l.stars)+" · best "+l.best:"☆☆☆ · not played")+'</div></button>';}).join("");
+  $("#finalWrap").innerHTML=SCENES.every(s=>save.lv[s.id])?'<button data-act="final">🏆 FINALE</button>':"";
+}
+function modal(h){$("#mbox").innerHTML=h;$("#modal").classList.add("on");const b=$("#mbox button");if(b)b.focus();}
+function closeModal(){$("#modal").classList.remove("on");}
+function goMap(){runCleanup();stopTimer();closeModal();renderMap();updateHUD();show("map");}
+
+/* ===== level flow ===== */
+function openLevel(id){cur=SCENES.find(s=>s.id===id);SFX.click();
+  modal('<h2>'+cur.num+'. '+cur.title+'</h2><p><b>'+cur.char+':</b> '+cur.flavor+'</p><p>🎯 '+cur.obj+'</p><p>💡 '+cur.tip+'</p><div class="row"><button data-act="play">PLAY ▶</button><button data-act="close">CANCEL</button></div>');}
+function play(){runCleanup();stopTimer();closeModal();g={score:0,mistakes:0,streak:0};$("#sTitle").textContent=cur.num+". "+cur.title+" · "+cur.char;show("scene");
+  ({phone:runFill,scream:runTF,theater:()=>runQuiz(MC,false),slang:runMatch,bonus:()=>runQuiz(shuffle(BONUS),true)})[cur.id]();}
+function award(ok,el){if(ok){g.streak++;const p=100+Math.min(g.streak,5)*20;g.score+=p;popFloat("+"+p+(g.streak>1?" x"+g.streak:""),el);SFX.correct();}else{g.streak=0;g.mistakes++;g.score=Math.max(0,g.score-50);popFloat("-50",el);SFX.wrong();}}
+function finish(){stopTimer();const st=g.mistakes===0?3:g.mistakes<=2?2:1,p=save.lv[cur.id]||{stars:0,best:0};
+  save.lv[cur.id]={stars:Math.max(p.stars,st),best:Math.max(p.best,g.score)};persist();updateHUD();
+  if(st>=2){spawnConfetti();SFX.cheer();}else SFX.fanfare();
+  modal('<h2 class="center">Reel complete!</h2><p class="center stars" style="font-size:2rem">'+"★".repeat(st)+"☆".repeat(3-st)+'</p><p class="center">Score: <b>'+g.score+'</b> · Mistakes: <b>'+g.mistakes+'</b></p><div class="row"><button data-act="replay">REPLAY</button><button data-act="map">BACK TO MAP</button></div>');}
+const stage=()=>$("#stage");
+
+/* ===== mini-game 1: fill in the blanks ===== */
+function runFill(){const ans=FILL.map(f=>f[1]),got=new Array(FILL.length).fill(null);let sel=0;
+  const draw=()=>{stage().innerHTML=img(cur.slide,cur.num,cur.color,cur.title,"hero")+'<p>Click a blank, then click a word. Wrong words bounce back.</p>'+FILL.map((f,i)=>'<p>'+f[0].replace("___",'<span class="blank'+(i===sel?" sel":"")+'" role="button" tabindex="0" data-i="'+i+'">'+(got[i]||"&nbsp;")+'</span>')+'</p>').join("")+'<div class="row" id="bank">'+shuffle(FILL_BANK).map(w=>'<button class="w" data-w="'+w+'"'+(got.includes(w)?" disabled":"")+'>'+w+'</button>').join("")+'</div>';};
+  draw();
+  const h=e=>{const b=e.target.closest(".blank"),w=e.target.closest(".w");
+    if(b){if(got[+b.dataset.i]===null){sel=+b.dataset.i;SFX.click();$$(".blank").forEach((x,i)=>x.classList.toggle("sel",i===sel));}}
+    if(w&&!w.disabled){if(w.dataset.w===ans[sel]&&got[sel]===null){got[sel]=w.dataset.w;award(true,w);const n=got.indexOf(null);if(n<0){draw();setTimeout(finish,500);return;}sel=n;draw();}
+      else{w.classList.remove("sk");void w.offsetWidth;w.classList.add("sk");award(false,w);}}};
+  stage().addEventListener("click",h);setCleanup(()=>stage().removeEventListener("click",h));}
+
+/* ===== mini-game 2: true or false ===== */
+function runTF(){let i=0,locked=false;
+  const draw=()=>{locked=false;stage().innerHTML='<div class="bar" id="tb"><i></i></div><p>Statement '+(i+1)+'/'+TF.length+'</p><p class="stmt">'+TF[i][0]+'</p><div class="row"><button class="opt" data-a="1" aria-label="True">✔ TRUE ←</button><button class="opt" data-a="0" aria-label="False">✘ FALSE →</button></div><div id="ex"></div>';
+    startTimer(600,p=>{$("#tb i").style.width=p*100+"%";},()=>ans(null));};
+  const ans=v=>{if(locked)return;locked=true;stopTimer();const ok=v!==null&&(v===TF[i][1]);award(ok,stage());
+    $$(".opt").forEach(b=>b.disabled=true);
+    $("#ex").innerHTML='<div class="ex"><b>'+(ok?"Correct! ":v===null?"Time is up! ":"Not quite. ")+'</b>'+TF[i][2]+'</div><div class="row"><button data-next="1">'+(i===TF.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div>';$("[data-next]").focus();};
+  const next=()=>{if(i===TF.length-1){finish();return;}i++;draw();};
+  draw();
+  const h=e=>{const a=e.target.closest("[data-a]");if(a)ans(a.dataset.a==="1");if(e.target.closest("[data-next]"))next();};
+  stage().addEventListener("click",h);setCleanup(()=>stage().removeEventListener("click",h));
+  addKey(e=>{if($("#modal").classList.contains("on"))return;if(e.key==="ArrowLeft")ans(true);else if(e.key==="ArrowRight")ans(false);else if(e.key==="Enter"&&locked&&!e.target.closest("button"))next();});}
+
+/* ===== mini-games 3 and 5: multiple choice and timed bonus ===== */
+function runQuiz(items,bonus){let i=0,locked=false,done=false;
+  const draw=()=>{locked=false;const q=items[i],o=shuffle([q[1],q[2],q[3]]);
+    stage().innerHTML=(bonus?'<div class="bar" id="tb"><i></i></div><p id="tl"></p>':img(cur.slide,cur.num,cur.color,cur.title,"hero"))+'<p>Question '+(i+1)+'/'+items.length+(bonus?' · streak x'+Math.max(g.streak,1):"")+'</p><p class="stmt">'+q[0]+'</p><div class="row">'+o.map(t=>'<button class="opt" data-t="'+t.replace(/"/g,"&quot;")+'">'+t+'</button>').join("")+'</div><div id="ex"></div>';};
+  const pick=b=>{if(locked)return;locked=true;const q=items[i],ok=b.dataset.t===q[1];award(ok,b);
+    $$(".opt").forEach(x=>{x.disabled=true;if(x.dataset.t===q[1])x.classList.add("ok");else if(x===b)x.classList.add("no");});if(!ok){b.classList.add("sk");}
+    $("#ex").innerHTML='<div class="ex">'+(bonus?"":"🎭 ")+q[4]+'</div><div class="row"><button data-next="1">'+(i===items.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div>';$("[data-next]").focus();};
+  const next=()=>{if(i===items.length-1){done=true;finish();return;}i++;draw();};
+  draw();
+  if(bonus)startTimer(750,(p,r)=>{const b=$("#tb");if(!b)return;$("#tb i").style.width=p*100+"%";b.classList.toggle("hot",r<60);$("#tl").textContent="⏱ "+Math.ceil(r)+"s";if(r<60&&r%1<.25)SFX.tick();},()=>{if(!done){done=true;toast("Time is up!");finish();}});
+  const h=e=>{const b=e.target.closest("[data-t]");if(b)pick(b);if(e.target.closest("[data-next]"))next();};
+  stage().addEventListener("click",h);setCleanup(()=>stage().removeEventListener("click",h));
+  addKey(e=>{if($("#modal").classList.contains("on"))return;if(e.key==="Enter"&&locked&&!e.target.closest("button"))next();});}
+
+/* ===== mini-game 4: match the meaning ===== */
+function runMatch(){let L=null,found=0,tries=0;const R=shuffle(PAIRS.map((p,i)=>[i,p[1]])),Lw=shuffle(PAIRS.map((p,i)=>[i,p[0]]));
+  stage().innerHTML='<div class="ex">Example: <b>WORD · boasts</b> → <b>MEANING · proudly has</b></div><p id="cnt" aria-live="polite"></p><div class="match"><div id="cl">'+Lw.map(w=>'<button data-s="l" data-i="'+w[0]+'" style="width:100%;margin:4px 0">'+w[1]+'</button>').join("")+'</div><div id="cr">'+R.map(w=>'<button data-s="r" data-i="'+w[0]+'" style="width:100%;margin:4px 0">'+w[1]+'</button>').join("")+'</div></div>';
+  const cnt=()=>{$("#cnt").textContent="Pairs found: "+found+"/6 · Attempts: "+tries;};cnt();
+  const h=e=>{const b=e.target.closest("[data-s]");if(!b||b.classList.contains("lock"))return;SFX.click();
+    if(b.dataset.s==="l"){$$("[data-s=l]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");L=b;return;}
+    if(!L){toast("Pick a word first");return;}tries++;
+    if(L.dataset.i===b.dataset.i){L.classList.remove("sel");L.classList.add("lock");b.classList.add("lock");found++;g.streak++;g.score+=100;SFX.match();popFloat("+100",b);L=null;cnt();if(found===6)setTimeout(finish,600);}
+    else{g.mistakes++;g.streak=0;g.score=Math.max(0,g.score-50);SFX.wrong();[L,b].forEach(x=>{x.classList.remove("sk");void x.offsetWidth;x.classList.add("sk");});L.classList.remove("sel");L=null;cnt();}};
+  stage().addEventListener("click",h);setCleanup(()=>stage().removeEventListener("click",h));}
+
+/* ===== finale ===== */
+function renderFinale(){const t=total(),rk=RANKS.filter(r=>t>=r[0]).pop()[1];
+  $("#finale").innerHTML='<h1>🏆 That’s a wrap!</h1><p>Total score: <b>'+t+'</b> · Stars: <b class="stars">'+stars()+'/15</b></p><p>Rank: <b>'+rk+'</b></p><div style="max-width:420px;margin:auto;text-align:left">'+SCENES.map(s=>'<div class="rowline"><span>'+s.num+'. '+s.title+'</span><span>'+save.lv[s.id].stars+'★ · '+save.lv[s.id].best+'</span></div>').join("")+'</div><div class="row" style="justify-content:center;margin-top:16px"><button data-act="map">MAP</button><button data-act="rewind">⏪ REWIND THE TAPE</button></div>';
+  show("finale");spawnConfetti();SFX.cheer();}
+
+/* ===== global handlers ===== */
+document.addEventListener("pointerdown",initAudio,{once:true});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-act]"),r=e.target.closest(".reel");
+  if(r){openLevel(r.dataset.id);return;}if(!a)return;SFX.click();const k=a.dataset.act;
+  if(k==="play")play();else if(k==="close")closeModal();else if(k==="map")goMap();else if(k==="replay"){play();}
+  else if(k==="final"){updateHUD();renderFinale();}
+  else if(k==="rewind"){if(confirm("Rewind the tape and erase all progress?")){save.lv={};persist();goMap();}}});
+$("#btnStart").addEventListener("click",()=>{SFX.click();renderMap();show("map");});
+$("#btnMap").addEventListener("click",goMap);
+$("#btnSound").addEventListener("click",()=>{muted=!muted;save.muted=muted;persist();renderSound();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#modal").classList.contains("on"))closeModal();else if($("#scene").classList.contains("active"))goMap();}});
+window.addEventListener("load",()=>setTimeout(()=>$("#pre").classList.add("out"),900));
+setTimeout(()=>$("#pre").classList.add("out"),2500);
+
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Assets expected next to this file: slide-005.jpg, slide-009.jpg, slide-006.jpg, slide-007.jpg, slide-008.jpg (used as level art); bg-texture.jpg (optional background). Missing images fall back to inline SVG placeholders. -->
+</body>
+</html>
