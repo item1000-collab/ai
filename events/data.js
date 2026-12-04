@@ -79,4 +79,5 @@ const LESSONS = [
   { date: '2026-10-23', host: 'Hernan', title: 'LEN Debates · The Blood of Troy', url: './20261023-len-debates/index.html' },
   { date: '2026-11-21', host: 'Anatoly', title: 'Hurgada 2026', url: './20261121-hurgada-2026/index.html' },
   { date: '2026-11-27', host: 'Hernan', title: 'LEN Debates · Wards of the World', url: './20261127-len-debates/index.html' },
+  { date: '2026-12-04', host: 'Hernan', title: 'LEN Debates · The Architecture of Fear', url: './20261023-len-debates/index.html' },
 ];
