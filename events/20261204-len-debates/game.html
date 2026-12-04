@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Architecture of Fear — Vocab Arcade</title>
+<style>
+:root{--bg:#12121a;--panel:#1c1a26;--ink:#f1e6cf;--mut:#a89c86;--amber:#e8a33d;--red:#c0392b;--ok:#3e8e6c;--bad:#d9534f;--line:#3a3347}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg) url(bg-texture.jpg) center/cover fixed;color:var(--ink);font:17px/1.6 Georgia,"Times New Roman",serif}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(232,163,61,.22),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.12;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.mono{font-family:"Courier New",monospace}
+#pre{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;font:700 2.4rem "Courier New",monospace;color:var(--amber);letter-spacing:.2em;transition:transform .8s ease-in}
+#pre.out{transform:translateY(-100%)}
+#pre span{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+#hud{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:rgba(18,18,26,.92);border-bottom:2px solid var(--line)}
+.brand{font-weight:700;color:var(--amber);flex:1;min-width:160px}
+#dots{display:flex;gap:6px}.dt{width:14px;height:14px;border-radius:3px;background:var(--line)}.dt.on{background:var(--amber)}
+.hb{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:4px 12px}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:22px 16px 60px}
+.screen{display:none}.screen.active{display:block;animation:rise .5s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+h1,h2,h3{line-height:1.15}h1{font-size:clamp(2rem,6vw,3.4rem);margin:.3em 0}
+.btn{background:var(--amber);color:#241500;border:0;border-radius:10px;padding:12px 26px;font-weight:700;box-shadow:0 5px 0 #8a5a14}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a5a14}
+.btn.ghost{background:var(--panel);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.hero img,.card img,.sh img{width:100%;display:block;border-radius:10px;aspect-ratio:16/9;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin:18px 0}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;box-shadow:0 6px 0 #0c0c12;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-4px);border-color:var(--amber)}
+.card h3{margin:.5em 0 .1em}.card small{color:var(--mut)}
+.stars{color:var(--amber);letter-spacing:3px}
+.sh{display:flex;gap:14px;align-items:center;margin-bottom:12px}.sh img{width:150px}.sh .ch{width:56px;height:56px;border-radius:50%;object-fit:cover;aspect-ratio:1}
+.stage{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:20px}
+.stat{display:flex;justify-content:space-between;color:var(--mut);font-family:"Courier New",monospace;margin-bottom:10px}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 16px}.bar i{display:block;height:100%;width:100%;background:var(--amber)}
+.bar.hot i{background:var(--bad);animation:blink .5s steps(2) infinite}
+.opt,.word,.blank,.mw{display:inline-block;margin:6px;padding:9px 16px;background:#272336;border:2px solid var(--line);border-radius:10px;box-shadow:0 4px 0 #0c0c12}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.opt:hover:not(:disabled),.word:hover:not(:disabled),.mw:hover:not(:disabled){border-color:var(--amber)}
+.blank{min-width:130px;border-style:dashed;color:var(--mut)}.blank.sel{border-color:var(--amber);color:var(--amber)}.blank.done{border-style:solid;border-color:var(--ok);color:var(--ink);background:#1d3a30}
+.word:disabled{opacity:.3}.ok{background:#1d3a30!important;border-color:var(--ok)!important}.no{background:#4a1f1d!important;border-color:var(--bad)!important}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols .mw{display:block;width:100%;margin:6px 0;text-align:left}.mw.sel{border-color:var(--amber);background:#3a2d12}
+.expl{margin-top:14px;padding:12px;border-left:4px solid var(--amber);background:#221f2e}
+.react{font-style:italic;color:var(--amber)}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px}#modal[hidden]{display:none}
+#mbox{background:var(--panel);border:2px solid var(--amber);border-radius:16px;padding:24px;max-width:480px;width:100%;animation:rise .3s}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:70;display:grid;gap:8px}.toast{background:var(--amber);color:#241500;padding:8px 18px;border-radius:999px;font-weight:700}
+.pf{position:fixed;z-index:80;font:700 1.4rem "Courier New",monospace;pointer-events:none;animation:fl 1s ease-out forwards}@keyframes fl{to{transform:translateY(-50px);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:85}
+table{width:100%;border-collapse:collapse;margin:14px 0}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+@media(max-width:600px){.cols{grid-template-columns:1fr}.sh img{width:100px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre" aria-hidden="true"><span>PLAY ▶</span></div>
+<header id="hud">
+  <div class="brand">🔦 The Architecture of Fear · Vocab Arcade</div>
+  <div id="dots" aria-label="Progress"></div>
+  <div class="hb mono" aria-live="polite">SCORE <b id="score">0</b></div>
+  <button class="hb" id="sndBtn" aria-label="Toggle sound">🔊</button>
+  <button class="hb" id="mapBtn" aria-label="Back to level map">🗺 Map</button>
+</header>
+<main>
+  <section id="intro" class="screen active">
+    <div class="hero" id="heroImg"></div>
+    <h1>Enter the Laboratory</h1>
+    <p>Follow the history of fear from quiet rooms of introspection to the Little Albert experiment. Five reels, any order, one vocabulary to master. Use the keyboard: Tab, Enter, Esc, and the arrow keys.</p>
+    <button class="btn" id="startBtn">Start the tape ▶</button>
+  </section>
+  <section id="map" class="screen">
+    <h2>Level Map</h2><p>Every reel is open. Play in any order and replay freely.</p>
+    <div class="grid" id="grid"></div>
+    <button class="btn" id="finalBtn" hidden>Open the Finale ★</button>
+  </section>
+  <section id="scene" class="screen"><div class="sh" id="sceneHead"></div><div class="stage" id="stage"></div>
+    <p><button class="btn ghost" id="backBtn">← Back to map</button></p></section>
+  <section id="finale" class="screen"></section>
+</main>
+<div id="modal" hidden role="dialog" aria-modal="true"><div id="mbox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+<canvas id="fx"></canvas>
+
+<script>
+(function(){"use strict";
+/* ===== utilities ===== */
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function refreshIcons(){/* emoji icons need no refresh */}
+var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function toast(m){var d=document.createElement("div");d.className="toast";d.textContent=m;$("#toasts").appendChild(d);setTimeout(function(){d.remove()},1800)}
+function popFloat(el,txt,color){if(!el)return;var r=el.getBoundingClientRect(),d=document.createElement("div");d.className="pf";d.textContent=txt;d.style.cssText="left:"+(r.left+r.width/2)+"px;top:"+r.top+"px;color:"+color;document.body.appendChild(d);setTimeout(function(){d.remove()},1000)}
+function spawnConfetti(){if(reduce)return;var c=$("#fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;var cols=["#e8a33d","#f1e6cf","#c0392b","#3e8e6c"],P=[];
+for(var i=0;i<90;i++)P.push({x:Math.random()*c.width,y:-20,vx:Math.random()*4-2,vy:Math.random()*4+2,s:Math.random()*6+3,c:cols[i%4]});
+var f=0;(function t(){x.clearRect(0,0,c.width,c.height);P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s)});if(++f<140)requestAnimationFrame(t);else x.clearRect(0,0,c.width,c.height)})()}
+function ph(c){var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><defs><linearGradient id="g"><stop offset="0" stop-color="#3a2a1a"/><stop offset="1" stop-color="#12121a"/></linearGradient></defs><rect width="160" height="90" fill="url(#g)"/><text x="80" y="58" font-size="40" text-anchor="middle" fill="#e8a33d" font-family="Georgia">'+c+'</text></svg>';return "data:image/svg+xml,"+encodeURIComponent(s)}
+function img(file,ini,alt,cls){return '<img class="'+(cls||"")+'" src="'+file+'" alt="'+alt+'" loading="eager" onerror="this.onerror=null;console.warn(\'missing asset: '+file+'\');this.src=\''+ph(ini)+'\'">'}
+
+/* ===== state and storage ===== */
+var KEY="fearArcade_v1",S={p:{},snd:true};
+try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ===== sound (Web Audio) ===== */
+var AC=null;
+function ctx(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function tone(f,d,type,v,w){if(!S.snd||!ctx())return;var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(w||0);o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.15,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function noiseBurst(d,v){if(!S.snd||!ctx())return;var n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=AC.createBufferSource(),g=AC.createGain();g.gain.value=v||.1;s.buffer=b;s.connect(g);g.connect(AC.destination);s.start()}
+var SFX={click:function(){tone(520,.06,"square",.08)},flip:function(){tone(300,.08,"triangle",.1);tone(450,.08,"triangle",.1,.07)},correct:function(){tone(660,.12,"sine",.15);tone(880,.18,"sine",.15,.1)},wrong:function(){tone(160,.25,"sawtooth",.12)},match:function(){tone(520,.1,"triangle",.14);tone(780,.14,"triangle",.14,.09)},fanfare:function(){[523,659,784,1046].forEach(function(f,i){tone(f,.25,"square",.1,i*.12)})},tick:function(){tone(900,.03,"square",.05)},cheer:function(){noiseBurst(.8,.12);SFX.fanfare()}};
+function renderSound(){$("#sndBtn").textContent=S.snd?"🔊":"🔇"}
+
+/* ===== data ===== */
+var SCENES=[
+{id:"fill",num:1,title:"The Hidden Mind",char:"The Archivist",color:"#e8a33d",slide:"slide-002.jpg",tag:"Fill in the blanks",obj:"Place the right word into each blank. Wrong words bounce back and cost points.",tip:"Click a blank first, then click a word.",flavor:"Quiet rooms, ticking metronomes, and a buried reservoir."},
+{id:"tf",num:2,title:"Real or Delusion",char:"The Narrator",color:"#c0392b",slide:"slide-007.jpg",tag:"True / False",obj:"Judge each statement about the Little Albert study. Read every explanation, then press NEXT.",tip:"Left arrow = TRUE, right arrow = FALSE, Enter = NEXT.",flavor:"Every statement hides a fact."},
+{id:"mc",num:3,title:"The Spreading Shadow",char:"The Archivist",color:"#5b6fb0",slide:"slide-009.jpg",tag:"Multiple choice",obj:"Answer five questions with three options each. You get one attempt per question.",tip:"Think before you click.",flavor:"Fear is a liquid; it seeps into everything."},
+{id:"match",num:4,title:"Match the Meaning",char:"The Narrator",color:"#3e8e6c",slide:"slide-011.jpg",tag:"Match the meaning",obj:"Link each English term to its meaning. Correct pairs lock green.",tip:"Click a word, then click its meaning.",flavor:"Four keys were drafted. None were turned."},
+{id:"bonus",num:5,title:"The Final Hour",char:"The Archivist",color:"#8a6a1c",slide:"slide-013.jpg",tag:"Timed bonus",obj:"Answer as many questions as you can in 750 seconds. Streaks multiply your points.",tip:"The timer flashes red near the end.",flavor:"The legacy of fear, measured against the clock."}];
+var FILL={parts:["Early psychologists used "," to describe their own conscious experience, but it lacked objective reliability. Freud pointed to the "," as a buried reservoir of repressed memories. Pavlov showed that "," could train a dog to salivate at a bell. Watson used the rat as a "," and the fear later spread through "," to similar objects. The planned procedures to remove the fear are called "," and they were never used."],
+answers:["introspection","unconscious","conditioning","stimulus","generalization","deconditioning"],bank:["reflex","habitat"]};
+var TF=[
+{q:"Introspection asked volunteers to describe their inner awareness.",a:true,e:"Volunteers heard clicks, saw light, or felt weights and described their internal awareness."},
+{q:"Freud believed behavior is driven only by what we consciously control.",a:false,e:"Freud argued behavior is driven by a hidden layer we do not realize we carry."},
+{q:"Pavlov's bell trained an automatic reaction in dogs.",a:true,e:"A dog salivating could be trained with a ringing bell: classical conditioning."},
+{q:"Watson believed infants are born with three automatic responses: fear, rage, and love.",a:true,e:"He needed a blank canvas to prove the world could paint terror upon it."},
+{q:"Albert showed fear of the white rat during the baseline tests.",a:false,e:"He showed zero fear, even toward burning newspaper."},
+{q:"Wooden blocks stayed neutral and served as a control.",a:true,e:"They calmed him, proving this was not a blanket fear of the whole room."},
+{q:"After 31 days, Albert's fear had disappeared completely.",a:false,e:"His reactions were slightly milder, but the response survived intact."},
+{q:"The four planned deconditioning methods were all carried out.",a:false,e:"Four methods were proposed. None were used."}];
+var MC=[
+{q:"Which device did introspection experiments use?",o:["A metronome","A telescope","A thermometer"],a:0,r:"The steady clicks tested inner awareness."},
+{q:"What did John B. Watson launch in 1913?",o:["Psychoanalysis","Behaviorism","Introspection"],a:1,r:"He demanded a true natural science."},
+{q:"What does generalization mean in the study?",o:["Fear fading over time","A learned reaction spreading to similar triggers","Fear of one single object only"],a:1,r:"The rabbit, dog, and sealskin all caused distress."},
+{q:"Why were the deconditioning plans abandoned?",o:["They failed","Albert's mother left the hospital abruptly","Watson refused"],a:1,r:"The departure was abrupt, so the procedures never happened."},
+{q:"How long did behaviorism dominate American psychology afterward?",o:["Four decades","One year","Four centuries"],a:0,r:"The paradigm shift lasted for the next four decades."}];
+var PAIRS=[["Introspection","Looking inward at your own experience"],["Unconscious","The hidden layer of repressed memories"],["Conditioning","Learning a reaction through pairing"],["Stimulus","The trigger presented in an experiment"],["Generalization","A learned reaction spreading to similar triggers"],["Paradigm shift","A basic change in how a field thinks"]];
+var BONUS=[
+{q:"Who launched Behaviorism in 1913?",o:["Freud","Watson","Wundt","Titchener"],a:1},
+{q:"What was Albert's mother's job at the hospital?",o:["Doctor","Wet nurse","Teacher","Cook"],a:1},
+{q:"Which method pairs the feared trigger with something pleasant?",o:["Extinction","Counterconditioning","Modeling","Introspection"],a:1},
+{q:"How old was Albert at the baseline tests?",o:["Nine months","Three years","One week","Five years"],a:0},
+{q:"How many pairings did Albert receive in total?",o:["Three","Seven","Twelve","Twenty"],a:1},
+{q:"What did the steel bar and hammer produce?",o:["A sudden loud sound","A bright light","A smell","A shadow"],a:0},
+{q:"What does 'unresolved trauma' mean here?",o:["A harm never treated","A solved puzzle","A planned cure","A happy ending"],a:0},
+{q:"What is the scientific flaw named in the study?",o:["Too many subjects","A single, uncontrolled subject","No hypothesis","No hammer"],a:1},
+{q:"Who was Watson's graduate student co-researcher?",o:["Rosalie Rayner","Anna Freud","Marie Curie","Ivan Pavlov"],a:0},
+{q:"What is extinction in deconditioning?",o:["Repeated exposure without the noise","Feeding candy","Watching calm children","Stimulating body zones"],a:0}];
+var RANKS=[[3500,"Lab Director"],[2200,"Senior Researcher"],[1000,"Research Assistant"],[0,"Volunteer"]];
+
+/* ===== cleanup and key routing ===== */
+var cleanup=null,keyH=null,cur=null,G=null;
+function setCleanup(fn){cleanup=fn}
+function runCleanup(){keyH=null;if(cleanup){try{cleanup()}catch(e){}cleanup=null}}
+
+/* ===== screens and HUD ===== */
+function show(id){runCleanup();$$(".screen").forEach(function(s){s.classList.toggle("active",s.id===id)});window.scrollTo(0,0)}
+function total(){return SCENES.reduce(function(a,s){return a+(S.p[s.id]?S.p[s.id].best:0)},0)}
+function updateHUD(){$("#score").textContent=total();$("#dots").innerHTML=SCENES.map(function(s){return '<span class="dt'+(S.p[s.id]&&S.p[s.id].done?" on":"")+'"></span>'}).join("")}
+function stars(n){return "★".repeat(n)+"☆".repeat(3-n)}
+function renderMap(){
+ $("#grid").innerHTML=SCENES.map(function(s,i){var p=S.p[s.id];
+  return '<button class="card" data-i="'+i+'" aria-label="Level '+s.num+': '+s.title+'">'+img(s.slide,s.num,s.title)+'<h3>'+s.num+'. '+s.title+'</h3><small>'+s.tag+' · '+s.char+'</small><div class="stars">'+(p?stars(p.stars):"☆☆☆")+'</div><small class="mono">Best: '+(p?p.best:0)+'</small></button>'}).join("");
+ $("#finalBtn").hidden=!SCENES.every(function(s){return S.p[s.id]&&S.p[s.id].done});
+}
+$("#grid").addEventListener("click",function(e){var c=e.target.closest(".card");if(c){SFX.click();openLevel(+c.dataset.i)}});
+
+/* ===== modal ===== */
+function openModal(html){$("#mbox").innerHTML=html;$("#modal").hidden=false;var b=$("#mbox button");if(b)b.focus()}
+function closeModal(){$("#modal").hidden=true}
+
+/* ===== level flow ===== */
+function openLevel(i){
+ var s=SCENES[i];cur=i;show("scene");
+ $("#sceneHead").innerHTML=img(s.slide,s.num,s.title)+'<div><h2>'+s.num+'. '+s.title+'</h2><small>'+s.tag+'</small></div>'+img(i%2?"char-02.png":"char-01.png",s.char.charAt(4),s.char,"ch");
+ $("#stage").innerHTML="";
+ openModal('<h2>'+s.title+'</h2><p><em>'+s.flavor+'</em></p><p><b>Objective:</b> '+s.obj+'</p><p><b>Tip:</b> '+s.tip+'</p><button class="btn" data-act="go">Start ▶</button> <button class="btn ghost" data-act="map">Map</button>');
+}
+function startLevel(){closeModal();G={score:0,mistakes:0};GAMES[SCENES[cur].id]($("#stage"))}
+function addPts(n,el){G.score+=n;popFloat(el,"+"+n,"#e8a33d");stat()}
+function miss(n,el){G.mistakes++;G.score=Math.max(0,G.score-n);popFloat(el,"-"+n,"#d9534f");stat()}
+function stat(){var e=$("#stat");if(e)e.innerHTML="<span>SCORE "+G.score+"</span><span>MISTAKES "+G.mistakes+"</span>"}
+function finish(){
+ runCleanup();var s=SCENES[cur],st=G.mistakes===0?3:G.mistakes<=2?2:1,p=S.p[s.id]||{best:0,stars:0,done:false};
+ S.p[s.id]={best:Math.max(p.best,G.score),stars:Math.max(p.stars,st),done:true};save();updateHUD();renderMap();SFX.cheer();spawnConfetti();
+ openModal('<h2>Reel complete</h2><p class="stars" style="font-size:2rem">'+stars(st)+'</p><p>Score: <b>'+G.score+'</b> · Mistakes: <b>'+G.mistakes+'</b></p><button class="btn" data-act="replay">Replay</button> <button class="btn ghost" data-act="map">Back to map</button>');
+}
+$("#modal").addEventListener("click",function(e){var a=e.target.closest("[data-act]");if(!a)return;SFX.click();
+ if(a.dataset.act==="go")startLevel();else if(a.dataset.act==="replay")openLevel(cur);else if(a.dataset.act==="map"){closeModal();show("map")}});
+
+/* ===== mini-games ===== */
+var GAMES={};
+function shell(el,inner){el.innerHTML='<div class="stat" id="stat"></div>'+inner;stat()}
+GAMES.fill=function(el){
+ var done={},sel=null,words=shuffle(FILL.answers.concat(FILL.bank)),n=0;
+ var txt=FILL.parts.map(function(p,i){return p+(i<FILL.answers.length?'<button class="blank" data-b="'+i+'" aria-label="Blank '+(i+1)+'">______</button>':"")}).join("");
+ shell(el,'<p>'+txt+'</p><div>'+words.map(function(w){return '<button class="word" data-w="'+w+'">'+w+'</button>'}).join("")+'</div>');
+ function h(e){var b=e.target.closest(".blank"),w=e.target.closest(".word");
+  if(b&&!done[b.dataset.b]){SFX.flip();$$(".blank").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel");sel=+b.dataset.b}
+  else if(w&&!w.disabled){if(sel===null){toast("Pick a blank first");return}
+   if(w.dataset.w===FILL.answers[sel]){var bl=$('.blank[data-b="'+sel+'"]');bl.textContent=w.dataset.w;bl.className="blank done";w.disabled=true;done[sel]=1;sel=null;SFX.correct();addPts(100,bl);if(++n===FILL.answers.length)setTimeout(finish,700)}
+   else{SFX.wrong();w.classList.add("shake","no");setTimeout(function(){w.classList.remove("shake","no")},450);miss(10,w)}}}
+ el.addEventListener("click",h);setCleanup(function(){el.removeEventListener("click",h)});
+};
+GAMES.tf=function(el){
+ var i=0,streak=0,left=600,locked=false,t=null;
+ function render(){clearInterval(t);locked=false;left=600;
+  shell(el,'<p class="mono">Statement '+(i+1)+' of '+TF.length+' · Streak '+streak+'</p><div class="bar" id="tb"><i></i></div><h3>'+TF[i].q+'</h3><button class="opt" data-a="1">✔ TRUE (←)</button><button class="opt" data-a="0">✘ FALSE (→)</button><div id="ex"></div>');
+  t=setInterval(function(){left-=.25;var b=$("#tb i");if(b)b.style.width=(left/6)+"%";if(left<=0)answer(null)},250);}
+ function answer(v){if(locked)return;locked=true;clearInterval(t);var q=TF[i],ok=v===q.a,btn=$$(".opt");
+  btn.forEach(function(b){b.disabled=true;if((b.dataset.a==="1")===q.a)b.classList.add("ok");else if(v!==null&&(b.dataset.a==="1")===v)b.classList.add("no")});
+  if(ok){streak++;SFX.correct();addPts(Math.round(100*(1+Math.min(streak-1,4)*.25)),btn[0])}else{streak=0;SFX.wrong();miss(10,btn[0]);if(v!==null)$(".no")&&$(".no").classList.add("shake")}
+  $("#ex").innerHTML='<div class="expl"><b>'+(ok?"Correct. ":"Not quite. ")+'</b>'+q.e+'</div><p><button class="btn" id="nx">'+(i===TF.length-1?"SEE RESULTS":"NEXT")+' ▶</button></p>';$("#nx").focus()}
+ function next(){if(!locked)return;if(++i>=TF.length)finish();else render()}
+ function h(e){var o=e.target.closest(".opt");if(o&&!locked)answer(o.dataset.a==="1");else if(e.target.closest("#nx")){SFX.click();next()}}
+ keyH=function(e){if(e.key==="ArrowLeft")answer(true);else if(e.key==="ArrowRight")answer(false);else if(e.key==="Enter"&&document.activeElement.tagName!=="BUTTON")next()};
+ el.addEventListener("click",h);setCleanup(function(){clearInterval(t);el.removeEventListener("click",h)});render();
+};
+GAMES.mc=function(el){
+ var i=0,locked=false;
+ function render(){locked=false;var q=MC[i];shell(el,'<p class="mono">Question '+(i+1)+' of '+MC.length+'</p><h3>'+q.q+'</h3>'+q.o.map(function(o,k){return '<button class="opt" data-k="'+k+'">'+o+'</button>'}).join("")+'<div id="ex"></div>')}
+ function h(e){var o=e.target.closest(".opt"),q=MC[i];
+  if(o&&!locked){locked=true;var k=+o.dataset.k,ok=k===q.a;$$(".opt").forEach(function(b){b.disabled=true;if(+b.dataset.k===q.a)b.classList.add("ok")});
+   if(ok){SFX.correct();addPts(100,o)}else{SFX.wrong();o.classList.add("no","shake");miss(10,o)}
+   $("#ex").innerHTML='<div class="expl"><span class="react">'+(ok?"“Exactly right.”":"“Not this time.”")+'</span> '+q.r+'</div><p><button class="btn" id="nx">'+(i===MC.length-1?"SEE RESULTS":"NEXT")+' ▶</button></p>';$("#nx").focus()}
+  else if(e.target.closest("#nx")){SFX.click();if(++i>=MC.length)finish();else render()}}
+ el.addEventListener("click",h);setCleanup(function(){el.removeEventListener("click",h)});render();
+};
+GAMES.match=function(el){
+ var L=shuffle(PAIRS.map(function(p,i){return{t:p[0],i:i}})),R=shuffle(PAIRS.map(function(p,i){return{t:p[1],i:i}})),sel=null,found=0,tries=0;
+ shell(el,'<p class="mono">Example: WORD · stimulus → MEANING · the trigger</p><p class="mono" id="cnt"></p><div class="cols"><div>'+L.map(function(x){return '<button class="mw" data-s="L" data-i="'+x.i+'">'+x.t+'</button>'}).join("")+'</div><div>'+R.map(function(x){return '<button class="mw" data-s="R" data-i="'+x.i+'">'+x.t+'</button>'}).join("")+'</div></div>');
+ function cnt(){$("#cnt").textContent="Pairs found: "+found+"/"+PAIRS.length+" · Attempts: "+tries}cnt();
+ function h(e){var b=e.target.closest(".mw");if(!b||b.disabled)return;
+  if(b.dataset.s==="L"){$$('.mw[data-s="L"]').forEach(function(x){x.classList.remove("sel")});b.classList.add("sel");sel=b;SFX.flip();return}
+  if(!sel){toast("Pick a word first");return}
+  tries++;
+  if(sel.dataset.i===b.dataset.i){[sel,b].forEach(function(x){x.classList.remove("sel");x.classList.add("ok");x.disabled=true});SFX.match();addPts(100,b);found++;sel=null;cnt();if(found===PAIRS.length)setTimeout(finish,700)}
+  else{SFX.wrong();var s0=sel;s0.classList.remove("sel");[s0,b].forEach(function(x){x.classList.add("shake","no")});setTimeout(function(){[s0,b].forEach(function(x){x.classList.remove("shake","no")})},450);sel=null;miss(5,b);cnt()}}
+ el.addEventListener("click",h);setCleanup(function(){el.removeEventListener("click",h)});
+};
+GAMES.bonus=function(el){
+ var pool=shuffle(BONUS),i=0,streak=0,left=750,t,lock=false,to=null;
+ function render(){lock=false;var q=pool[i];
+  shell(el,'<p class="mono">Streak '+streak+' · ×'+(1+Math.min(streak,4)*.25).toFixed(2)+' · <span id="tl"></span>s</p><div class="bar" id="tb"><i></i></div><h3>'+q.q+'</h3>'+q.o.map(function(o,k){return '<button class="opt" data-k="'+k+'">'+o+'</button>'}).join(""))}
+ function tick(){left--;SFX.tick&&left<=10&&SFX.tick();var b=$("#tb"),tl=$("#tl");if(tl)tl.textContent=left;if(b){b.firstChild.style.width=(left/7.5)+"%";b.classList.toggle("hot",left<=30)}if(left<=0)finish()}
+ function h(e){var o=e.target.closest(".opt");if(!o||lock)return;lock=true;var q=pool[i],ok=+o.dataset.k===q.a;
+  $$(".opt").forEach(function(b){b.disabled=true;if(+b.dataset.k===q.a)b.classList.add("ok")});
+  if(ok){streak++;SFX.correct();addPts(Math.round(100*(1+Math.min(streak-1,4)*.25)),o)}else{streak=0;SFX.wrong();o.classList.add("no","shake");miss(10,o)}
+  to=setTimeout(function(){if(++i>=pool.length)finish();else render()},800)}
+ el.addEventListener("click",h);t=setInterval(tick,1000);render();
+ setCleanup(function(){clearInterval(t);clearTimeout(to);el.removeEventListener("click",h)});
+};
+
+/* ===== finale ===== */
+function renderFinale(){
+ var tot=total(),st=SCENES.reduce(function(a,s){return a+(S.p[s.id]?S.p[s.id].stars:0)},0),rank=RANKS.filter(function(r){return tot>=r[0]})[0][1];
+ $("#finale").innerHTML='<div class="hero">'+img("slide-014.jpg","14","The empty chair")+'</div><h1>The Tape Ends</h1><p>“A scientific revolution built on an unresolved trauma.” Remember the cost of knowledge.</p><p>Total score: <b>'+tot+'</b> · Stars: <b>'+st+'/15</b> · Rank: <b>'+rank+'</b></p><table><tr><th>Reel</th><th>Stars</th><th>Best</th></tr>'+SCENES.map(function(s){var p=S.p[s.id]||{stars:0,best:0};return '<tr><td>'+s.title+'</td><td class="stars">'+stars(p.stars)+'</td><td>'+p.best+'</td></tr>'}).join("")+'</table><button class="btn" id="resetBtn">⏪ Rewind the tape</button> <button class="btn ghost" id="toMap">Back to map</button>';
+ show("finale");SFX.fanfare();spawnConfetti();
+}
+$("#finale").addEventListener("click",function(e){if(e.target.id==="resetBtn"){S.p={};save();updateHUD();renderMap();show("map");toast("Progress reset")}else if(e.target.id==="toMap")show("map")});
+
+/* ===== wiring ===== */
+$("#heroImg").innerHTML=img("slide-001.jpg","1","The Architecture of Fear");
+$("#startBtn").addEventListener("click",function(){SFX.click();show("map")});
+$("#finalBtn").addEventListener("click",renderFinale);
+$("#mapBtn").addEventListener("click",function(){closeModal();show("map")});
+$("#backBtn").addEventListener("click",function(){show("map")});
+$("#sndBtn").addEventListener("click",function(){S.snd=!S.snd;save();renderSound();if(S.snd)SFX.click()});
+document.addEventListener("keydown",function(e){
+ if(e.key==="Escape"){if(!$("#modal").hidden)closeModal();else if($("#scene").classList.contains("active"))show("map");return}
+ if(keyH&&$("#modal").hidden)keyH(e)});
+document.addEventListener("click",function(){ctx();if(AC&&AC.state==="suspended")AC.resume()},{once:true});
+setTimeout(function(){$("#pre").classList.add("out")},1300);
+$("#pre").addEventListener("click",function(){this.classList.add("out")});
+
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Referenced assets (place next to this file): slide-001.jpg, slide-002.jpg, slide-007.jpg, slide-009.jpg, slide-011.jpg, slide-013.jpg, slide-014.jpg, char-01.png (optional), char-02.png (optional), bg-texture.jpg (optional) -->
+</body>
+</html>
