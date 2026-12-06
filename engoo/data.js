@@ -142,5 +142,6 @@ const LESSONS = [
   { date: '2026-12-01', host: 'Katarina', title: 'Friends (S3E20)', url: './20261201-friends-320/index.html' },
   { date: '2026-12-03', host: 'Katarina', title: 'Friends (S3E21)', url: './20261203-friends-321/index.html' },
   { date: '2026-12-04', host: 'Pili', title: 'Winter', url: './20261204-winter/index.html' },
-  { date: '2026-12-06', host: '', title: 'Friends (S3E22)', url: './20261206-friends-322/index.html' },
+  { date: '2026-12-06', host: 'Aditi', title: 'Friends (S3E22)', url: './20261206-friends-322/index.html' },
+  { date: '2026-12-07', host: '', title: 'Friends (S3E23)', url: './20261207-friends-323/index.html' },
 ];
