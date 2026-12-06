@@ -10,6 +10,7 @@ const LESSONS = [
   { date: '2026-01-01', host: 'AI', title: 'Vincent Starry Starry Night', url: './20260101-vincent-starry-starry-night/index.html' },
   { date: '2026-01-01', host: 'AI', title: 'Red Joan', url: './20260101-red-joan/index.html' },
   { date: '2026-01-01', host: 'AI', title: 'Nowhere Boy', url: './20260101-nowhere-boy/index.html' },
+  { date: '2026-01-01', host: 'AI', title: 'The Lady with The Little Dog by Chekhov', url: './20260101-the-lady-with-the-little-dog-chekhov/index.html' },
   { date: '2026-01-24', host: 'Peter', title: 'AI: Moscow To-Manhattan', url: './20260124-ai-moscow-n-york/index.html' },
   { date: '2026-02-15', host: 'Peter', title: 'Maya Coffee Talk', url: './20260215-ai-maya-coffee/index.html' },
   { date: '2026-02-16', host: 'Anatoly', title: 'Moscow · Circling on May 2026', url: './20260216-moscow/index.html' },
