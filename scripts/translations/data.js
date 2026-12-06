@@ -24,9 +24,9 @@ const sections = [
     {
         title: "Debates",
         files: [
-            "20261204-db-so-exp-enru.html",
-            "20261204-db-so-exp-enru-sum.html",
-            "20261204-db-so-exp-en-sum.html"
+            "db-20261204-so-exp-enru.html",
+            "db-20261204-so-exp-enru-sum.html",
+            "db-20261204-so-exp-en-sum.html"
         ]
     },
     {
