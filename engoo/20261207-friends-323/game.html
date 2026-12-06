@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends Vocab Arcade — The One With Ross’s Thing</title>
+<style>
+:root{--paper:#FAF3E4;--ink:#2E2438;--red:#D9433B;--teal:#3E8E8C;--gold:#F2B33D;--ok:#3E8E5C;--bad:#D9433B;--bg:#2b1d1a;--mono:"Courier New",monospace;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 50% 0,#4a2f25,var(--bg) 70%);color:var(--paper);font-family:var(--serif);overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.12;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:10px 20px;font-weight:700;font-size:1rem;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.alt{background:var(--paper)}
+/* preloader */
+#pre{position:fixed;inset:0;z-index:100;background:var(--ink);display:grid;place-items:center;transition:transform .8s ease}
+#pre.out{transform:translateY(-105%)}
+#pre b{font:700 2.4rem var(--mono);color:var(--gold);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+/* header */
+header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 14px;background:#1d1210;border-bottom:3px solid var(--gold);font-family:var(--mono)}
+.brand{font-weight:700;color:var(--gold);letter-spacing:.05em}
+#dots{display:flex;gap:5px}#dots i{width:14px;height:14px;border:2px solid var(--gold);border-radius:3px}#dots i.on{background:var(--gold)}
+.hbtn{background:transparent;border:2px solid var(--paper);color:var(--paper);border-radius:8px;padding:4px 10px}
+main{padding:76px 14px 40px;max-width:1000px;margin:0 auto}
+.screen{display:none}.screen.active{display:block;animation:fade .5s}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+h1,h2{font-family:var(--serif);margin:.2em 0}
+.center{text-align:center}
+#intro{padding-top:6vh}#intro h1{font-size:clamp(2.2rem,7vw,4rem);color:var(--gold);text-shadow:4px 4px 0 var(--red)}
+#intro p{max-width:560px;margin:1em auto 1.6em;font-size:1.15rem}
+/* map */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin:18px 0}
+.reel{text-align:left;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:18px;padding:0;overflow:hidden;box-shadow:0 6px 0 #000;transition:transform .15s}
+.reel:hover{transform:translateY(-4px) rotate(-.6deg)}
+.reel img{width:100%;height:150px;object-fit:cover;display:block;border-bottom:4px solid var(--ink)}
+.reel div{padding:10px 14px}
+.reel .n{font:700 .8rem var(--mono);color:var(--red)}
+.reel h3{margin:.15em 0;font-size:1.15rem}
+.reel .st{color:var(--gold);text-shadow:1px 1px 0 var(--ink);letter-spacing:3px}
+.reel small{font-family:var(--mono)}
+/* scene */
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.scene-top{display:grid;grid-template-columns:200px 1fr;gap:14px;margin:12px 0;align-items:center}
+.scene-top img{width:100%;border:4px solid var(--paper);border-radius:12px;box-shadow:0 5px 0 #000}
+@media(max-width:560px){.scene-top{grid-template-columns:1fr}}
+.qcard,.panel{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:18px;padding:18px;box-shadow:0 6px 0 #000}
+.qmeta{font:700 .85rem var(--mono);color:var(--red)}
+.tbar{height:12px;background:#ddd0b6;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:8px 0 2px}
+.tbar i{display:block;height:100%;width:100%;background:var(--teal);transition:width 1s linear}
+.tt{font:700 .8rem var(--mono);text-align:right}
+.tt.low{color:var(--red);animation:blink .6s steps(2) infinite}
+.q{font-size:1.3rem;margin:.6em 0}
+.opts{display:grid;gap:10px}.opts.two{grid-template-columns:1fr 1fr}
+.opt,.word,.blank,.mt{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:10px 14px;font-size:1rem;text-align:left;box-shadow:0 3px 0 var(--ink)}
+.two .opt{text-align:center;font-weight:700;font-size:1.1rem}
+.opt:hover:not(:disabled),.word:hover:not(:disabled),.mt:hover:not(:disabled){background:#fff1c9}
+.ok{background:#cfeedb!important;border-color:var(--ok)!important}
+.no{background:#fbd7d3!important;border-color:var(--bad)!important;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.ex{margin:12px 0;padding:10px 12px;background:#fff1c9;border-left:5px solid var(--gold);border-radius:6px}
+#nx{margin-top:6px}
+.fillrow{margin:.8em 0;font-size:1.2rem}
+.blank{display:inline-block;min-width:130px;text-align:center;border-style:dashed;padding:2px 8px}
+.blank.sel{background:#fff1c9;border-color:var(--red)}
+.blank.done{border-style:solid;background:#cfeedb;border-color:var(--ok);font-weight:700}
+.bank{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.word:disabled{opacity:.35}
+.mt:disabled.ok{opacity:1}
+.mcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.mcols .mt{display:block;width:100%;margin-bottom:10px}
+.mt.sel{background:#fff1c9;border-color:var(--red)}
+.hint{font:.85rem var(--mono);background:#e9e0cc;padding:6px 10px;border-radius:8px}
+/* modal */
+#modal{position:fixed;inset:0;z-index:70;background:rgba(20,10,8,.8);display:none;place-items:center;padding:14px}
+#modal.on{display:grid}
+#mBody{background:var(--paper);color:var(--ink);border:4px solid var(--gold);border-radius:18px;padding:22px;max-width:480px;width:100%;box-shadow:0 8px 0 #000;animation:fade .3s}
+#mBody .stars{font-size:2.4rem;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--gold);border:2px solid var(--gold);padding:8px 16px;border-radius:10px;z-index:80;font-family:var(--mono);opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+.float{position:fixed;z-index:85;font:700 1.4rem var(--mono);color:var(--gold);text-shadow:2px 2px 0 var(--ink);pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.conf{position:fixed;top:-12px;width:10px;height:14px;z-index:85;pointer-events:none;animation:fall 2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.final-row{display:flex;justify-content:space-between;border-bottom:2px dashed #b8a98a;padding:6px 0}
+.rank{font-size:1.6rem;color:var(--red);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre" role="status"><b>PLAY ▶</b></div>
+<header>
+  <span class="brand">📼 FRIENDS VOCAB ARCADE</span>
+  <div id="dots" aria-label="Progress"></div>
+  <span>SCORE <b id="score">00000</b></span>
+  <span><button class="hbtn" id="sndBtn" aria-label="Toggle sound">🔊</button> <button class="hbtn" id="mapBtn" aria-label="Back to level map">🗺️ MAP</button></span>
+</header>
+<main>
+  <section id="intro" class="screen active center">
+    <h1>THE ONE WITH ROSS’S THING</h1>
+    <p>Step into a warm New York coffee house. Cure a mystery mark, juggle two dates, decode a warning phrase, and learn the English that makes the jokes work. ☕</p>
+    <button class="btn" id="startBtn">▶ START THE TAPE</button>
+  </section>
+  <section id="map" class="screen">
+    <div class="bar"><h2>Pick a Reel</h2><span class="hint">Play any level in any order. Press Esc inside a level to return here.</span></div>
+    <div class="grid" id="grid"></div>
+    <div class="center"><button class="btn" id="finBtn" hidden>🏆 WATCH THE FINALE</button></div>
+  </section>
+  <section id="scene" class="screen">
+    <div class="bar"><button class="btn alt" id="backBtn">◀ BACK TO MAP</button><b id="runScore" style="font-family:var(--mono)"></b></div>
+    <div class="scene-top"><div id="sceneImg"></div><div><h2 id="sceneTitle"></h2><div class="hint" id="sceneObj"></div></div></div>
+    <div id="stage"></div>
+  </section>
+  <section id="finale" class="screen">
+    <div class="panel" style="color:var(--ink)">
+      <h2 class="center">THAT’S A WRAP! 🎬</h2>
+      <div class="center"><div class="rank" id="rank"></div><div id="totals"></div></div>
+      <div id="table" style="margin:14px 0"></div>
+      <div class="row"><button class="btn alt" id="toMap">🗺️ Back to map</button><button class="btn" id="rewind">⏪ Rewind the tape</button></div>
+    </div>
+  </section>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Dialog"><div id="mBody"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function refreshIcons(){$$(".brand,.hbtn").forEach(e=>e.setAttribute("translate","no"))}
+let toastT=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1800)}
+function popFloat(text,el){if(reduce||!el)return;const r=el.getBoundingClientRect(),s=document.createElement("span");s.className="float";s.textContent=text;s.style.left=(r.left+r.width/2-20)+"px";s.style.top=(r.top)+"px";document.body.appendChild(s);setTimeout(()=>s.remove(),1000)}
+function spawnConfetti(){if(reduce)return;const cols=["#D9433B","#3E8E8C","#F2B33D","#FAF3E4"];let h="";for(let i=0;i<40;i++)h+='<i class="conf" style="left:'+Math.random()*100+'vw;background:'+cols[i%4]+';animation-delay:'+Math.random()*.6+'s"></i>';const w=document.createElement("div");w.innerHTML=h;document.body.appendChild(w);setTimeout(()=>w.remove(),2800)}
+
+/* ===== data ===== */
+const KEY="fva_v1_progress",MKEY="fva_v1_mute";
+const SCENES=[
+{id:"fill",num:1,title:"The Mystery Abnormality",char:"Ross",color:"#D9433B",slide:"slide-003.jpg",tag:"Fill in the blanks",obj:"Choose the right word for each gap. A wrong word bounces back and costs points.",tip:"Medical words often sound formal. Match the tone of the sentence.",flavor:"Ross found a strange mark. Three experts looked at it, and nobody knew what it was."},
+{id:"tf",num:2,title:"Juggling Two Guys",char:"Phoebe",color:"#3E8E8C",slide:"slide-005.jpg",tag:"True or False",obj:"Judge each statement. Use ◀ and ▶ arrow keys. Read the explanation, then press NEXT or Enter.",tip:"Take your time. The timer stops while you read each explanation.",flavor:"Phoebe is dating a fireman and a kindergarten teacher at the same time."},
+{id:"mc",num:3,title:"We Need to Talk",char:"Monica",color:"#B9770E",slide:"slide-009.jpg",tag:"Multiple choice",obj:"Pick one of three answers. Each question allows only one attempt.",tip:"Think about what the speaker means, not only what the words say.",flavor:"Pete left a serious voicemail, and Monica is sure that something bad is coming."},
+{id:"match",num:4,title:"Dating Idioms",char:"Rachel",color:"#7A4A8C",slide:"slide-006.jpg",tag:"Match the Meaning",obj:"Click a word on the left, then its meaning on the right. Find all 6 pairs.",tip:"Idioms are pictures. Imagine the literal image first.",flavor:"The chalkboard at Central Perk is full of dating expressions."},
+{id:"bonus",num:5,title:"The Fighting Ring",char:"Pete",color:"#2D5A8A",slide:"slide-008.jpg",tag:"Timed bonus round",obj:"Ten mixed questions from every reel. The big clock runs for 750 seconds.",tip:"A streak multiplies your points. Keep going.",flavor:"The twist is revealed: it was never a wedding ring."}
+];
+const FILL=[
+{s:"Ross went to the doctor for a skin ___.",a:"abnormality"},
+{s:"The doctor assured Ross the mark was completely ___.",a:"benign"},
+{s:"Ross hoped it was just a ___ spot.",a:"run-of-the-mill"},
+{s:"Despite practicing for 23 years, the doctor was ___.",a:"stumped"}];
+const TF=[
+{q:"Ross’s doctor immediately knows how to cure his skin condition.",o:["TRUE","FALSE"],a:1,e:"The doctors are totally stumped."},
+{q:"Phoebe hides her dates from each other until they accidentally meet at the coffee shop.",o:["TRUE","FALSE"],a:0,e:"She was keeping them a secret."},
+{q:"Pete bought a $50,000 diamond ring for Monica.",o:["TRUE","FALSE"],a:1,e:"He bought a wrestling ring for UFC fighting."},
+{q:"“Playing the field” means you are in an exclusive relationship.",o:["TRUE","FALSE"],a:1,e:"It means dating multiple people, the opposite of exclusive."},
+{q:"The herbal guru accidentally removes Ross’s mark when it catches on his watchband.",o:["TRUE","FALSE"],a:0,e:"The accidental cure is the irony: experts fail, an accident succeeds."},
+{q:"Vince the fireman is highly sensitive, cries, and keeps a personal journal.",o:["TRUE","FALSE"],a:0,e:"His hidden trait is the opposite of his macho job."}];
+const MC=[
+{q:"In English-speaking dating cultures, “We need to talk” almost always signals…",o:["a surprise gift","bad news or a breakup","a job offer"],a:1,e:"It is a warning phrase, not a neutral invitation."},
+{q:"“Benign” describes a medical condition that is…",o:["harmless","very contagious","extremely rare"],a:0,e:"Benign means harmless; not dangerous."},
+{q:"What is Jason the kindergarten teacher’s hidden trait?",o:["He is afraid of fire","He is incredibly muscular","He is a millionaire"],a:1,e:"A sensitive teacher with a built body is another reversal."},
+{q:"Why does Vince the fireman refuse to date Phoebe?",o:["She lit a dangerous open flame in a wooded area","She is late for dinner","She dated his brother"],a:0,e:"That is the irony: a fireman and a fire."},
+{q:"What is Pete really building?",o:["A wedding chapel","A fighting ring","A coffee shop"],a:1,e:"Pete isn’t buying a wedding ring. He is building a fighting ring."}];
+const PAIRS=[
+["abnormality","something that is not normal"],
+["benign","harmless; not dangerous"],
+["run-of-the-mill","ordinary, nothing special"],
+["stumped","unable to solve something"],
+["playing the field","dating several people"],
+["exclusive","dating only each other"]];
+const RANKS=[[0,"Extra at Central Perk"],[1000,"Regular on the Couch"],[2000,"Series Regular"],[3000,"Headliner! 🌟"]];
+
+/* ===== state and storage ===== */
+let save={lv:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.lv)save=s}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+let muted=false;try{muted=localStorage.getItem(MKEY)==="1"}catch(e){}
+let cur=0,run={score:0,mistakes:0,streak:0};
+
+/* ===== sound ===== */
+let ac=null;
+function initAudio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==="suspended")ac.resume()}
+function tone(freq,dur,type,vol,when){if(!ac||muted)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
+function noiseBurst(dur,vol){if(!ac||muted)return;const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol||.05;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start()}
+const SFX={
+click:()=>tone(520,.06,"square",.04),flip:()=>tone(300,.08,"triangle",.06),
+correct:()=>{tone(660,.1,"triangle",.08);tone(880,.16,"triangle",.08,.09)},
+wrong:()=>tone(150,.3,"sawtooth",.06),
+match:()=>{tone(523,.08,"square",.04);tone(784,.14,"square",.04,.08)},
+fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,"triangle",.08,i*.12)),
+tick:()=>tone(900,.03,"square",.03),
+cheer:()=>{noiseBurst(.7,.06);SFX.fanfare()}};
+const sfx=n=>{try{SFX[n]()}catch(e){}};
+function renderSound(){$("#sndBtn").textContent=muted?"🔇":"🔊";$("#sndBtn").setAttribute("aria-pressed",String(muted))}
+
+/* ===== assets ===== */
+function ph(letter,color){return"data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g"><stop offset="0" stop-color="'+color+'"/><stop offset="1" stop-color="#2E2438"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><text x="320" y="230" font-size="160" text-anchor="middle" fill="#FAF3E4" font-family="Georgia">'+letter+'</text></svg>')}
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&!t.dataset.fb){t.dataset.fb="1";console.warn("missing asset: "+t.getAttribute("src"));t.src=ph(t.dataset.l||"?",t.dataset.c||"#D9433B")}},true);
+const imgTag=s=>'<img src="'+s.slide+'" alt="Scene '+s.num+': '+s.title+'" loading="eager" data-l="'+s.title.charAt(0)+'" data-c="'+s.color+'">';
+
+/* ===== cleanup ===== */
+let cleanups=[];
+function setCleanup(fn){cleanups.push(fn)}
+function runCleanup(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[]}
+function on(t,ev,fn){t.addEventListener(ev,fn);setCleanup(()=>t.removeEventListener(ev,fn))}
+function later(fn,ms){const id=setTimeout(fn,ms);setCleanup(()=>clearTimeout(id));return id}
+
+/* ===== shell ===== */
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));window.scrollTo(0,0)}
+const doneCount=()=>SCENES.filter(s=>save.lv[s.id]).length;
+const totalScore=()=>SCENES.reduce((a,s)=>a+(save.lv[s.id]?save.lv[s.id].best:0),0);
+function updateHUD(){$("#score").textContent=String(totalScore()).padStart(5,"0");$("#dots").innerHTML=SCENES.map(s=>'<i class="'+(save.lv[s.id]?"on":"")+'"></i>').join("");$("#dots").setAttribute("aria-label",doneCount()+" of "+SCENES.length+" levels complete")}
+function renderMap(){
+  $("#grid").innerHTML=SCENES.map((s,i)=>{const r=save.lv[s.id];
+    return'<button class="reel" data-i="'+i+'" aria-label="Level '+s.num+': '+s.title+'">'+imgTag(s)+'<div><span class="n">REEL '+s.num+' · '+s.tag+'</span><h3>'+s.title+'</h3><small>with '+s.char+'</small><div class="st" aria-label="'+(r?r.stars:0)+' stars">'+(r?"★".repeat(r.stars)+"☆".repeat(3-r.stars):"☆☆☆")+'</div><small>Best: '+(r?r.best:"—")+'</small></div></button>'}).join("");
+  $("#finBtn").hidden=doneCount()<SCENES.length;
+}
+function showMap(){runCleanup();closeModal();show("map");renderMap()}
+function openModal(html){$("#mBody").innerHTML=html;$("#modal").classList.add("on");const b=$("#mBody button");if(b)b.focus()}
+function closeModal(){$("#modal").classList.remove("on")}
+
+/* ===== scoring ===== */
+function award(base,anchor){run.streak++;const pts=base+25*Math.min(run.streak-1,5);run.score+=pts;liveScore();popFloat("+"+pts,anchor);sfx("correct")}
+function penalize(anchor){run.mistakes++;run.streak=0;run.score=Math.max(0,run.score-25);liveScore();popFloat("-25",anchor);sfx("wrong")}
+function liveScore(){$("#runScore").textContent="LEVEL SCORE "+run.score+(run.streak>1?"  🔥×"+run.streak:"")}
+const starsFor=m=>m===0?3:m<=2?2:1;
+function finish(){
+  const s=SCENES[cur],st=starsFor(run.mistakes),prev=save.lv[s.id];
+  save.lv[s.id]={stars:Math.max(st,prev?prev.stars:0),best:Math.max(run.score,prev?prev.best:0)};
+  persist();updateHUD();sfx("cheer");spawnConfetti();
+  const all=doneCount()===SCENES.length;
+  openModal('<h2>REEL COMPLETE!</h2><div class="stars" aria-label="'+st+' stars">'+"★".repeat(st)+"☆".repeat(3-st)+'</div><p>Score: <b>'+run.score+'</b> · Mistakes: <b>'+run.mistakes+'</b></p><p>'+s.char+' says: “That’s how it’s done!”</p><div class="row"><button class="btn" data-act="map">🗺️ Map</button><button class="btn alt" data-act="replay">↻ Replay</button>'+(all?'<button class="btn" data-act="finale">🏆 Finale</button>':"")+'</div>');
+  if(all)toast("All reels complete! The finale is open.");
+}
+
+/* ===== mini-game: fill in the blanks ===== */
+function gameFill(stage){
+  let active=0,filled=0;const done=new Set();
+  stage.innerHTML='<div class="qcard"><div class="qmeta">FILL IN THE BLANKS</div>'+FILL.map((f,i)=>'<div class="fillrow">'+f.s.replace("___",'<button class="blank" data-b="'+i+'" aria-label="Blank '+(i+1)+'">_____</button>')+'</div>').join("")+'<div class="bank" id="bank">'+shuffle(FILL.map(f=>f.a)).map(w=>'<button class="word" data-w="'+w+'">'+w+'</button>').join("")+'</div></div>';
+  const mark=()=>$$(".blank",stage).forEach(b=>b.classList.toggle("sel",+b.dataset.b===active&&!done.has(+b.dataset.b)));
+  mark();
+  on(stage,"click",e=>{
+    const b=e.target.closest(".blank"),w=e.target.closest(".word");
+    if(b&&!done.has(+b.dataset.b)){active=+b.dataset.b;sfx("click");mark()}
+    if(w&&!w.disabled){
+      if(done.has(active)){active=FILL.findIndex((_,i)=>!done.has(i))}
+      const bl=$('.blank[data-b="'+active+'"]',stage);
+      if(w.dataset.w===FILL[active].a){bl.textContent=w.dataset.w;bl.classList.add("done");w.disabled=true;done.add(active);filled++;award(100,bl);
+        active=FILL.findIndex((_,i)=>!done.has(i));mark();
+        if(filled===FILL.length)later(finish,800)}
+      else{w.classList.add("no");later(()=>w.classList.remove("no"),450);penalize(w)}
+    }
+  });
+}
+
+/* ===== mini-game: quiz engine (true/false, multiple choice, bonus) ===== */
+function gameQuiz(stage,items,o){
+  let i=0,rem=o.sec,locked=false,iv=null;
+  const total=items.length,char=SCENES[cur].char;
+  const stop=()=>{clearInterval(iv);iv=null};
+  setCleanup(stop);
+  function tick(){const bar=$("#tb",stage),tt=$("#tt",stage);if(!bar)return;bar.style.width=(rem/o.sec*100)+"%";const m=Math.floor(rem/60),s=rem%60;tt.textContent=m+":"+String(s).padStart(2,"0");tt.classList.toggle("low",rem<=(o.global?60:30))}
+  function start(){stop();iv=setInterval(()=>{rem--;tick();if(rem<=10)sfx("tick");if(rem<=0){stop();o.global?finish():answer(-1)}},1000)}
+  function draw(){
+    const it=items[i];locked=false;if(!o.global)rem=o.sec;
+    const two=it.o.length===2;
+    stage.innerHTML='<div class="qcard"><div class="qmeta">'+o.label+' · '+(i+1)+'/'+total+'</div><div class="tbar"><i id="tb"></i></div><div class="tt" id="tt"></div><p class="q">'+it.q+'</p><div class="opts'+(two?" two":"")+'">'+it.o.map((t,j)=>'<button class="opt" data-j="'+j+'">'+(two?(j?"FALSE ▶":"◀ TRUE"):(j+1)+". "+t)+'</button>').join("")+'</div><div class="ex" id="ex" hidden role="status"></div><button class="btn" id="nx" hidden></button></div>';
+    tick();start();
+  }
+  function answer(j){
+    if(locked)return;locked=true;stop();
+    const it=items[i],ok=j===it.a;
+    $$(".opt",stage).forEach((b,k)=>{b.disabled=true;if(k===it.a)b.classList.add("ok");else if(k===j)b.classList.add("no")});
+    if(ok)award(100,$$(".opt",stage)[j]);else penalize(j>=0?$$(".opt",stage)[j]:$("#tt",stage));
+    const ex=$("#ex",stage);
+    ex.textContent=(j===-1?"Time’s up! ":ok?"Correct! ":"Not quite. ")+it.e+" "+char+(ok?": “Yes!”":": “Oh no!”");
+    ex.hidden=false;
+    const nx=$("#nx",stage);nx.textContent=i===total-1?"SEE RESULTS ▶":"NEXT ▶";nx.hidden=false;nx.focus();
+  }
+  function next(){if(i>=total-1){stop();finish();return}i++;sfx("flip");draw()}
+  on(stage,"click",e=>{const b=e.target.closest(".opt");if(b)answer(+b.dataset.j);if(e.target.id==="nx")next()});
+  on(document,"keydown",e=>{
+    const nx=$("#nx",stage);
+    if(e.key==="Enter"&&nx&&!nx.hidden){e.preventDefault();next();return}
+    if(locked)return;
+    const two=items[i].o.length===2;
+    if(two&&e.key==="ArrowLeft")answer(0);
+    else if(two&&e.key==="ArrowRight")answer(1);
+    else if(!two&&/^[1-3]$/.test(e.key))answer(+e.key-1);
+  });
+  draw();
+}
+
+/* ===== mini-game: match the meaning ===== */
+function gameMatch(stage){
+  let sel=null,found=0,tries=0;
+  const L=shuffle(PAIRS.map((p,k)=>({k,t:p[0]}))),R=shuffle(PAIRS.map((p,k)=>({k,t:p[1]})));
+  stage.innerHTML='<div class="qcard"><div class="qmeta">MATCH THE MEANING · <span id="cnt">0/6</span> pairs · <span id="tr">0</span> attempts</div><p class="hint">Example: WORD · boasts → MEANING · proudly has</p><div class="mcols"><div>'+L.map(x=>'<button class="mt" data-s="w" data-k="'+x.k+'">'+x.t+'</button>').join("")+'</div><div>'+R.map(x=>'<button class="mt" data-s="m" data-k="'+x.k+'">'+x.t+'</button>').join("")+'</div></div></div>';
+  on(stage,"click",e=>{
+    const b=e.target.closest(".mt");if(!b||b.disabled)return;
+    if(b.dataset.s==="w"){$$('.mt[data-s="w"]',stage).forEach(x=>x.classList.remove("sel"));sel=b;b.classList.add("sel");sfx("click");return}
+    if(!sel){toast("Pick a word on the left first");return}
+    tries++;$("#tr",stage).textContent=tries;
+    if(sel.dataset.k===b.dataset.k){sel.classList.remove("sel");sel.classList.add("ok");b.classList.add("ok");sel.disabled=b.disabled=true;found++;$("#cnt",stage).textContent=found+"/6";award(100,b);sfx("match");sel=null;if(found===6)later(finish,800)}
+    else{const w=sel;b.classList.add("no");w.classList.add("no");penalize(b);sel=null;later(()=>{b.classList.remove("no");w.classList.remove("no","sel")},450)}
+  });
+}
+
+/* ===== level flow ===== */
+function startLevel(i){
+  runCleanup();cur=i;run={score:0,mistakes:0,streak:0};const s=SCENES[i];
+  $("#sceneImg").innerHTML=imgTag(s);$("#sceneTitle").textContent="Reel "+s.num+": "+s.title;$("#sceneObj").textContent=s.tag+" · "+s.obj;
+  $("#stage").innerHTML="";liveScore();show("scene");
+  openModal('<h2>'+s.title+'</h2><p><i>'+s.flavor+'</i></p><p><b>Goal:</b> '+s.obj+'</p><p>💡 '+s.tip+'</p><div class="row"><button class="btn" data-act="start">▶ START</button><button class="btn alt" data-act="map">Map</button></div>');
+}
+function beginGame(){
+  const s=SCENES[cur],st=$("#stage");
+  if(s.id==="fill")gameFill(st);
+  else if(s.id==="tf")gameQuiz(st,TF,{sec:600,label:"TRUE OR FALSE"});
+  else if(s.id==="mc")gameQuiz(st,MC,{sec:600,label:"MULTIPLE CHOICE"});
+  else if(s.id==="match")gameMatch(st);
+  else gameQuiz(st,shuffle(TF.concat(MC)).slice(0,10),{sec:750,global:true,label:"BONUS ROUND"});
+}
+function renderFinale(){
+  const t=totalScore(),stars=SCENES.reduce((a,s)=>a+(save.lv[s.id]?save.lv[s.id].stars:0),0);
+  let r=RANKS[0][1];RANKS.forEach(x=>{if(t>=x[0])r=x[1]});
+  $("#rank").textContent=r;$("#totals").textContent="Total score "+t+" · "+stars+"/"+SCENES.length*3+" stars";
+  $("#table").innerHTML=SCENES.map(s=>{const v=save.lv[s.id];return'<div class="final-row"><span>'+s.num+'. '+s.title+'</span><span>'+(v?"★".repeat(v.stars)+" "+v.best:"—")+'</span></div>'}).join("");
+}
+
+/* ===== handlers ===== */
+$("#startBtn").addEventListener("click",()=>{initAudio();sfx("fanfare");showMap()});
+$("#grid").addEventListener("click",e=>{const c=e.target.closest(".reel");if(c){initAudio();sfx("click");startLevel(+c.dataset.i)}});
+$("#backBtn").addEventListener("click",showMap);
+$("#mapBtn").addEventListener("click",showMap);
+$("#toMap").addEventListener("click",showMap);
+$("#finBtn").addEventListener("click",()=>{renderFinale();show("finale");sfx("cheer");spawnConfetti()});
+$("#rewind").addEventListener("click",()=>{save={lv:{}};persist();updateHUD();showMap();toast("Tape rewound!")});
+$("#sndBtn").addEventListener("click",()=>{initAudio();muted=!muted;try{localStorage.setItem(MKEY,muted?"1":"0")}catch(e){}renderSound();sfx("click")});
+$("#modal").addEventListener("click",e=>{
+  const a=e.target.dataset.act;if(!a)return;
+  if(a==="start"){closeModal();beginGame()}
+  else if(a==="map")showMap();
+  else if(a==="replay")startLevel(cur);
+  else if(a==="finale"){closeModal();renderFinale();show("finale")}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#scene").classList.contains("active"))showMap()});
+document.addEventListener("click",initAudio,{once:true});
+setTimeout(()=>$("#pre").classList.add("out"),1200);
+
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Referenced assets (place next to this HTML file): slide-003.jpg, slide-005.jpg, slide-006.jpg, slide-008.jpg, slide-009.jpg -->
+</body>
+</html>
