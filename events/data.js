@@ -82,4 +82,5 @@ const LESSONS = [
   { date: '2026-11-27', host: 'Hernan', title: 'LEN Debates · Wards of the World', url: './20261127-len-debates/index.html' },
   { date: '2026-12-04', host: 'Hernan', title: 'LEN Debates · The Architecture of Fear', url: './20261204-len-debates/index.html' },
   { date: '2026-12-05', host: 'Peter', title: 'The Trans Virtual Express', url: './20261205-peter-the-trans-virtual-express/index.html' },
+  { date: '2026-12-06', host: 'Peter', title: 'The Chronicles of The Digital Realm', url: './20261206-chronicles-of-the-digital-realm/index.html' },
 ];
