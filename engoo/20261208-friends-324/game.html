@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends Vocab Arcade — The Ultimate Fighting Champion</title>
+<style>
+:root{--bg:#2b1810;--paper:#fbf3e4;--ink:#3b2417;--ac:#e0662b;--teal:#2f6f6b;--yel:#f2b33d;--ok:#2e8b57;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--paper);font:17px/1.5 "Trebuchet MS",Verdana,sans-serif;background:radial-gradient(ellipse at 50% 0,#6b3a1f 0,#2b1810 70%) fixed}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,h3{font-family:Georgia,serif;margin:.3em 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 18px;background:var(--yel);color:var(--ink);font-weight:700;box-shadow:0 5px 0 #a8741a;transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #a8741a}
+button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#pre{position:fixed;inset:0;z-index:99;background:#150b06;display:grid;place-items:center;font:800 3rem Georgia,serif;color:var(--yel);transition:transform .7s}
+#pre.out{transform:translateY(-100%)}
+header{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#150b06;border-bottom:3px solid var(--ac)}
+.logo{font:800 1.1rem Georgia,serif;color:var(--yel);margin-right:auto}
+.dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border-radius:3px;background:#5a4030}.dots i.on{background:var(--ok)}
+#score{font:700 1.1rem monospace}
+header button{padding:6px 12px;box-shadow:none}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+.screen{display:none}.screen.active{display:block;animation:in .4s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.panel{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.hero{text-align:center}.hero img{max-width:100%;border-radius:12px;max-height:300px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--paper);color:var(--ink);border-radius:16px;overflow:hidden;cursor:pointer;border:0;padding:0;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.4);transition:transform .15s}
+.card:hover{transform:translateY(-4px) rotate(-.5deg)}
+.card img{width:100%;height:140px;object-fit:cover;display:block}
+.card div{padding:10px 14px}.card b{font-family:Georgia,serif;font-size:1.15rem}
+.star{color:#bbb}.star.on{color:var(--yel)}
+.bar{height:12px;background:#ddd0b8;border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac);width:100%}
+.hot{animation:flash .5s infinite alternate;color:var(--bad);font-weight:800}
+@keyframes flash{to{opacity:.3}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.w,.blank,.m{background:#fff;border:2px solid #d9c9ac;box-shadow:none;color:var(--ink)}
+.blank{min-width:110px;padding:2px 10px;border-style:dashed;border-radius:8px}.blank.sel{border-color:var(--ac)}.blank.done{background:#d9f2e3;border-color:var(--ok);border-style:solid}
+.w.used{opacity:.3;pointer-events:none}
+.m.ok{background:#d9f2e3;border-color:var(--ok);pointer-events:none}.m.pick{border-color:var(--ac);background:#ffe8d4}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cols button{display:block;width:100%;margin:5px 0;text-align:left}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.opt{display:block;width:100%;margin:8px 0;text-align:left;background:#fff;border:2px solid #d9c9ac;box-shadow:none;color:var(--ink)}
+.opt.ok{background:#d9f2e3;border-color:var(--ok)}.opt.no{background:#f8d9d5;border-color:var(--bad)}
+.exp{background:#fff3d6;border-radius:10px;padding:10px 14px;margin:10px 0}
+.ft{position:fixed;z-index:60;font:800 1.4rem Georgia,serif;color:var(--yel);pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.conf{position:fixed;top:-10px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fall 2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#150b06;color:var(--yel);padding:10px 20px;border-radius:30px;z-index:70;opacity:0;transition:opacity .3s}#toast.show{opacity:1}
+#modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.7);display:none;place-items:center;padding:16px}#modal.show{display:grid}
+#modal .panel{max-width:480px;width:100%;text-align:center}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #d9c9ac;text-align:left}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre" aria-hidden="true">PLAY ▶</div>
+<header>
+<span class="logo">📼 Friends Vocab Arcade</span>
+<span class="dots" id="dots" aria-label="Level progress"></span>
+<span id="score" aria-live="polite">0</span>
+<button id="snd" aria-label="Toggle sound" type="button">🔊</button>
+<button id="mapBtn" aria-label="Back to level map" type="button">🗺️ Map</button>
+</header>
+<main>
+<section class="screen active" id="intro"><div class="panel hero">
+<!-- intro art -->
+<img src="slide-001.jpg" alt="Friends Vocab Arcade cover" data-i="F" loading="eager">
+<h1>The Ultimate Fighting Champion</h1>
+<p>Five levels. Any order. Master the words from the episode at Central Perk.</p>
+<button id="go" type="button">▶ START</button></div></section>
+<section class="screen" id="map"><h2>Pick a reel</h2><div class="map" id="reels"></div><p><button id="finBtn" type="button" hidden>🏆 FINALE</button></p></section>
+<section class="screen" id="scene"><div class="panel" id="stage"></div></section>
+<section class="screen" id="finale"><div class="panel" id="finBody"></div></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="panel" id="mbody"></div></div>
+<div id="toast" role="status"></div>
+<script>
+(function(){"use strict";
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const refreshIcons=()=>{};
+let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)};
+const popFloat=(txt,el)=>{const r=(el||$("#score")).getBoundingClientRect(),s=document.createElement("span");s.className="ft";s.textContent=txt;s.style.left=r.left+"px";s.style.top=r.top+"px";document.body.appendChild(s);setTimeout(()=>s.remove(),1000)};
+const spawnConfetti=()=>{let h="";for(let i=0;i<40;i++)h+='<i class="conf" style="left:'+Math.random()*100+'vw;background:'+["#f2b33d","#e0662b","#2f6f6b","#fbf3e4"][i%4]+';animation-delay:'+Math.random()*.6+'s"></i>';const d=document.createElement("div");d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)};
+/* ===== sound ===== */
+let ac=null,muted=false;
+const ctx=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac};
+const tone=(f,d,type="sine",vol=.15,when=0)=>{const c=ctx();if(!c||muted)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)};
+const noiseBurst=(d,vol=.1)=>{const c=ctx();if(!c||muted)return;const n=c.sampleRate*d,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),g=c.createGain();g.gain.value=vol;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()};
+const sfx={click:()=>tone(520,.06,"square",.06),flip:()=>tone(300,.1,"triangle"),correct:()=>{tone(660,.12);tone(880,.18,"sine",.15,.1)},wrong:()=>tone(150,.3,"sawtooth",.12),match:()=>{tone(523,.1);tone(784,.2,"sine",.15,.08)},fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,"square",.1,i*.15)),tick:()=>tone(900,.04,"square",.05),cheer:()=>noiseBurst(.9,.12)};
+/* ===== data ===== */
+const SCENES=[
+{id:"fill",num:1,title:"The Ultimate Fighter",char:"Pete",color:"#c8501e",slide:"slide-003.jpg",tag:"Fill in the blanks",obj:"Click a blank, then pick the right word.",tip:"Wrong words bounce back and cost 5 points.",flavor:"Pete is about to enter the cage..."},
+{id:"tf",num:2,title:"Workplace Boundaries",char:"Chandler",color:"#2f6f6b",slide:"slide-005.jpg",tag:"True or False",obj:"Judge each statement. Use ← for TRUE and → for FALSE.",tip:"Read the explanation, then press NEXT or Enter.",flavor:"Doug has a strange way of saying good job."},
+{id:"mc",num:3,title:"The Blind Date",char:"Phoebe",color:"#8a3b6e",slide:"slide-007.jpg",tag:"Multiple choice",obj:"Choose one answer. You get one attempt.",tip:"Each character reacts to your answer.",flavor:"Bonnie walks into the coffee shop..."},
+{id:"match",num:4,title:"Match the Meaning",char:"Rachel",color:"#b8860b",slide:"slide-010.jpg",tag:"Match pairs",obj:"Click a phrase, then click its meaning.",tip:"Example: WORD · boasts → MEANING · proudly has.",flavor:"The Episode Master Matrix awaits."},
+{id:"bonus",num:5,title:"Bonus Round",char:"Ross",color:"#3d5a99",slide:"slide-009.jpg",tag:"Timed bonus",obj:"Answer as many as you can before time runs out.",tip:"A streak of three raises your multiplier.",flavor:"Other fish in the sea. Plenty of questions, too."}];
+const FILL=[{t:"Pete’s fight is not fake. It is totally ___.",a:"brutal"},{t:"The opponent stood on his neck until Pete ___.",a:"passed out"},{t:"The cast is not as bad as it looks. It is a ___.",a:"precaution"},{t:"I’m a little uncomfortable with the way you ___.",a:"express yourself"}];
+const FILLBANK=["brutal","passed out","precaution","express yourself","set up"];
+const TF=[{s:"Pete decides to quit fighting after he is put in a full-body cast.",a:false,e:"False. He refuses to quit until he is a champion."},{s:"Chandler is unhappy because his boss never gives him any praise.",a:false,e:"False. He gets too much physical praise."},{s:"Rachel agreed to the blind date because she thought Bonnie was still bald.",a:true,e:"True. She remembered Bonnie as a weird bald chick."},{s:"After Chandler complains, Doug stops hitting everyone.",a:false,e:"False. Doug stops hitting Chandler but hits everyone else."},{s:"Monica breaks up with Pete.",a:true,e:"True. She cares too much to watch him get hurt."},{s:"Ross and Bonnie have a terrible time together.",a:false,e:"False. They have a great time, and Rachel panics."}];
+const MC=[{q:"What does “to set someone up” mean?",o:["To arrange a date for two people","To build a tower","To fire someone"],a:0,r:"Phoebe: Exactly, matchmaker mode on!"},{q:"What does “other fish in the sea” mean?",o:["Many sea animals live in the ocean","There are many other people to date","Fishing is a good hobby"],a:1,r:"Phoebe: Y’know, there are always other fish in the sea."},{q:"Why does Chandler feel left out?",o:["He is not invited to lunch","Everyone gets a high-five except him","He loses his job"],a:1,r:"Chandler: Could I BE any more excluded."},{q:"What is a “precaution”?",o:["A prize at a fight","An action to prevent danger","A kind of cast"],a:1,r:"Monica: Safety first, always."}];
+const PAIRS=[["express yourself","communicate what you think or feel"],["feel left out","feel sad because you are excluded"],["set someone up","arrange a date for two people"],["let down easy","reject someone in a kind way"],["pass out","lose consciousness"],["brutal","extremely violent or harsh"]];
+const BONUS=MC.concat([{q:"“Brutal” means…",o:["Extremely violent or harsh","Very funny","Very quiet"],a:0},{q:"“To pass out” means…",o:["To faint","To hand out flyers","To leave early"],a:0},{q:"“To let someone down easy” means…",o:["To reject kindly","To drop something gently","To lower a chair"],a:0},{q:"“To express yourself” means…",o:["To mail a letter fast","To communicate what you feel","To run quickly"],a:1}]);
+/* ===== state ===== */
+const KEY="friendsArcade_v1";let save={},cur=null,cleanups=[];
+try{save=JSON.parse(localStorage.getItem(KEY)||"{}")||{};muted=!!save._m}catch(e){save={}}
+const persist=()=>{try{save._m=muted;localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const setCleanup=fn=>cleanups.push(fn);
+const cleanup=()=>{cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[]};
+/* ===== shell ===== */
+const show=id=>{$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id))};
+const imgTag=s=>'<img src="'+s.slide+'" alt="'+s.title+'" data-i="'+s.title[0]+'" data-c="'+s.color+'" loading="eager">';
+document.addEventListener("error",e=>{const i=e.target;if(i.tagName!=="IMG"||i.dataset.fb)return;i.dataset.fb=1;console.warn("missing asset: "+i.getAttribute("src"));const c=i.dataset.c||"#c8501e";i.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><defs><linearGradient id="g"><stop offset="0" stop-color="'+c+'"/><stop offset="1" stop-color="#2b1810"/></linearGradient></defs><rect width="400" height="200" fill="url(#g)"/><text x="200" y="125" font-size="90" fill="#fbf3e4" text-anchor="middle" font-family="Georgia">'+(i.dataset.i||"?")+'</text></svg>')},true);
+const total=()=>SCENES.reduce((n,s)=>n+((save[s.id]||{}).best||0),0);
+const stars=n=>[1,2,3].map(i=>'<span class="star'+(i<=n?" on":"")+'">★</span>').join("");
+const allDone=()=>SCENES.every(s=>save[s.id]);
+function updateHUD(){$("#score").textContent="SCORE "+(total()+(cur?cur.score:0));$("#dots").innerHTML=SCENES.map(s=>'<i class="'+(save[s.id]?"on":"")+'"></i>').join("");$("#finBtn").hidden=!allDone()}
+function renderSound(){$("#snd").textContent=muted?"🔇":"🔊"}
+function renderMap(){$("#reels").innerHTML=SCENES.map(s=>{const v=save[s.id];return '<button class="card" type="button" data-id="'+s.id+'" aria-label="Level '+s.num+': '+s.title+'">'+imgTag(s)+'<div><b>'+s.num+'. '+s.title+'</b><br>'+s.char+' · '+s.tag+'<br>'+stars(v?v.stars:0)+' <small>Best: '+(v?v.best:"—")+'</small></div></button>'}).join("");updateHUD()}
+const openModal=h=>{$("#mbody").innerHTML=h;$("#modal").classList.add("show");const b=$("#mbody button");b&&b.focus()};
+const closeModal=()=>$("#modal").classList.remove("show");
+function toMap(){cleanup();cur=null;closeModal();show("map");renderMap()}
+/* ===== level flow ===== */
+function brief(s){sfx.click();openModal('<h2>'+s.num+'. '+s.title+'</h2><p><i>'+s.flavor+'</i></p><p>🎯 '+s.obj+'</p><p>💡 '+s.tip+'</p><button data-act="start" data-id="'+s.id+'" type="button">▶ GO</button> <button data-act="close" type="button">Cancel</button>')}
+function start(s){closeModal();cleanup();cur={s,score:0,mistakes:0,streak:0};show("scene");$("#stage").innerHTML='<div class="row"><button data-act="map" type="button">← Back to map</button><b>'+s.num+'. '+s.title+'</b></div><div id="play"></div>';GAMES[s.id]($("#play"));updateHUD()}
+function add(base,el){cur.streak++;const m=1+Math.floor(cur.streak/3),p=base*m;cur.score+=p;popFloat("+"+p+(m>1?" ×"+m:""),el);sfx.correct();updateHUD()}
+function miss(pen,el){cur.streak=0;cur.mistakes++;cur.score=Math.max(0,cur.score-pen);if(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}sfx.wrong();updateHUD()}
+function finish(){cleanup();const s=cur.s,st=cur.mistakes===0?3:cur.mistakes<=2?2:1,old=save[s.id]||{};save[s.id]={stars:Math.max(st,old.stars||0),best:Math.max(cur.score,old.best||0)};persist();sfx.fanfare();spawnConfetti();const sc=cur.score;cur=null;renderMap();openModal('<h2>Level complete!</h2><div style="font-size:2rem">'+stars(st)+'</div><p>Score: <b>'+sc+'</b></p><button data-act="map" type="button">Back to map</button> <button data-act="start" data-id="'+s.id+'" type="button">Replay</button>')}
+function nextBtn(root,label,fn){const b=document.createElement("button");b.textContent=label;b.type="button";b.id="nextBtn";b.addEventListener("click",fn);root.appendChild(b);b.focus()}
+/* ===== mini-games ===== */
+const GAMES={
+fill(root){const bank=shuffle(FILLBANK);let sel=-1,left=FILL.length;
+root.innerHTML='<p>Click a blank, then a word.</p><div>'+FILL.map((f,i)=>'<p>'+f.t.replace("___",'<button class="blank" type="button" data-i="'+i+'">_____</button>')+'</p>').join("")+'</div><div class="row">'+bank.map(w=>'<button class="w" type="button" data-w="'+w+'">'+w+'</button>').join("")+'</div>';
+const h=e=>{const b=e.target.closest("button");if(!b)return;sfx.click();if(b.classList.contains("blank")){if(!b.classList.contains("done")){$$(".blank",root).forEach(x=>x.classList.remove("sel"));b.classList.add("sel");sel=+b.dataset.i}return}
+if(b.classList.contains("w")){if(sel<0){const f=$$(".blank:not(.done)",root)[0];if(f){sel=+f.dataset.i;f.classList.add("sel")}}if(sel<0)return;const bl=$('.blank[data-i="'+sel+'"]',root);
+if(b.dataset.w===FILL[sel].a){bl.textContent=b.dataset.w;bl.classList.add("done");bl.classList.remove("sel");b.classList.add("used");add(20,bl);sel=-1;if(--left===0)setTimeout(finish,700)}else miss(5,b)}};
+root.addEventListener("click",h)},
+tf(root){let i=0,tl=600,ans=false,iv;const kd=e=>{if(!ans){if(e.key==="ArrowLeft")a(true);if(e.key==="ArrowRight")a(false)}else if(e.key==="Enter"){const n=$("#nextBtn");n&&n.click()}};
+document.addEventListener("keydown",kd);setCleanup(()=>{document.removeEventListener("keydown",kd);clearInterval(iv)});
+function a(v){if(ans)return;ans=true;clearInterval(iv);const q=TF[i],ok=v===q.a;ok?add(15,$("#tfc")):miss(10,$("#tfc"));
+$("#tfx").innerHTML='<div class="exp">'+(ok?"✅ ":"❌ ")+q.e+(cur.streak>=3?" 🔥 Streak "+cur.streak:"")+'</div>';$("#tfb").hidden=true;
+nextBtn($("#tfx"),i===TF.length-1?"SEE RESULTS":"NEXT ▶",()=>{i++;i>=TF.length?finish():r()})}
+function r(){ans=false;tl=600;$("#play").innerHTML='<div id="tfc" class="panel" style="background:#fff;border:2px solid #d9c9ac"><small>Statement '+(i+1)+'/'+TF.length+'</small><p style="font-size:1.2rem">'+TF[i].s+'</p></div><div class="bar" aria-hidden="true"><i id="tb"></i></div><div id="tfb" class="row"><button data-v="1" type="button">← TRUE</button><button data-v="0" type="button">FALSE →</button></div><div id="tfx"></div>';
+$("#tfb").addEventListener("click",e=>{const b=e.target.closest("button");b&&a(b.dataset.v==="1")});
+iv=setInterval(()=>{tl--;$("#tb").style.width=tl/6+"%";if(tl<=0){ans=false;a(!TF[i].a)}},1000)}
+r()},
+mc(root){let i=0,done=false;function r(){done=false;const q=MC[i];root.innerHTML='<p><b>'+q.q+'</b></p>'+q.o.map((o,k)=>'<button class="opt" type="button" data-k="'+k+'">'+o+'</button>').join("")+'<div id="rx"></div>'}
+r();const h=e=>{const b=e.target.closest(".opt");if(!b||done)return;done=true;const q=MC[i],ok=+b.dataset.k===q.a;$$(".opt",root).forEach((x,k)=>{x.disabled=true;if(k===q.a)x.classList.add("ok");else if(x===b)x.classList.add("no")});ok?add(25,b):miss(10,b);
+$("#rx").innerHTML='<div class="exp">'+q.r+'</div>';nextBtn($("#rx"),i===MC.length-1?"SEE RESULTS":"NEXT ▶",()=>{i++;i>=MC.length?finish():r()})};
+root.addEventListener("click",h)},
+match(root){let w=null,found=0,tries=0;const L=shuffle(PAIRS.map((p,i)=>[p[0],i])),R=shuffle(PAIRS.map((p,i)=>[p[1],i]));
+root.innerHTML='<p class="exp">Example: WORD · boasts → MEANING · proudly has</p><p>Pairs found: <b id="pf">0/6</b> · Attempts: <b id="pt">0</b></p><div class="cols"><div>'+L.map(x=>'<button class="m" type="button" data-s="l" data-n="'+x[1]+'">'+x[0]+'</button>').join("")+'</div><div>'+R.map(x=>'<button class="m" type="button" data-s="r" data-n="'+x[1]+'">'+x[0]+'</button>').join("")+'</div></div>';
+root.addEventListener("click",e=>{const b=e.target.closest(".m");if(!b)return;sfx.click();if(b.dataset.s==="l"){$$('.m[data-s="l"]',root).forEach(x=>x.classList.remove("pick"));b.classList.add("pick");w=b;return}
+if(!w)return toast("Pick a phrase first");tries++;$("#pt").textContent=tries;if(w.dataset.n===b.dataset.n){w.classList.remove("pick");w.classList.add("ok");b.classList.add("ok");sfx.match();add(15,b);w=null;$("#pf").textContent=++found+"/6";if(found===6)setTimeout(finish,700)}else{miss(5,b);w.classList.remove("pick");w=null}})},
+bonus(root){let tl=750,i=0,lock=false,iv,to;const Q=shuffle(BONUS).slice(0,10);setCleanup(()=>{clearInterval(iv);clearTimeout(to)});
+root.innerHTML='<p>Time: <b id="bt">750</b>s · Multiplier ×<b id="bm">1</b></p><div id="bq"></div>';
+function r(){if(i>=Q.length)return finish();lock=false;const q=Q[i];$("#bq").innerHTML='<p><b>'+q.q+'</b></p>'+q.o.map((o,k)=>'<button class="opt" type="button" data-k="'+k+'">'+o+'</button>').join("")}
+r();$("#bq").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||lock)return;lock=true;const q=Q[i],ok=+b.dataset.k===q.a;b.classList.add(ok?"ok":"no");ok?add(10,b):miss(5,b);$("#bm").textContent=1+Math.floor(cur.streak/3);to=setTimeout(()=>{i++;r()},700)});
+iv=setInterval(()=>{tl--;const t=$("#bt");t.textContent=tl;if(tl<=30){t.classList.add("hot");sfx.tick()}if(tl<=0)finish()},1000)}};
+/* ===== finale ===== */
+function finale(){const t=total(),st=SCENES.reduce((n,s)=>n+((save[s.id]||{}).stars||0),0),rank=t>=450?"Central Perk Legend":t>=300?"Sitcom Scholar":t>=150?"Regular at the Couch":"Newcomer";
+$("#finBody").innerHTML='<h2>🏆 Finale</h2><p>Total score: <b>'+t+'</b> · Stars: <b>'+st+'/15</b></p><p>Rank: <b>'+rank+'</b></p><table><tr><th>Level</th><th>Stars</th><th>Best</th></tr>'+SCENES.map(s=>'<tr><td>'+s.title+'</td><td>'+stars((save[s.id]||{}).stars||0)+'</td><td>'+((save[s.id]||{}).best||0)+'</td></tr>').join("")+'</table><p><button data-act="map" type="button">Back to map</button> <button data-act="reset" type="button">⏪ Rewind the tape</button></p>';show("finale");sfx.cheer();spawnConfetti()}
+/* ===== handlers ===== */
+document.addEventListener("pointerdown",()=>ctx(),{once:true});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act],.card,#go,#snd,#mapBtn,#finBtn");if(!b)return;const a=b.dataset.act;
+if(b.classList.contains("card"))return brief(SCENES.find(s=>s.id===b.dataset.id));
+if(b.id==="go"){sfx.click();show("map");return renderMap()}
+if(b.id==="snd"){muted=!muted;persist();renderSound();return sfx.click()}
+if(b.id==="mapBtn"||a==="map")return toMap();
+if(b.id==="finBtn")return finale();
+if(a==="close")return closeModal();
+if(a==="start")return start(SCENES.find(s=>s.id===b.dataset.id));
+if(a==="reset"){save={_m:muted};persist();toMap()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#modal").classList.contains("show"))closeModal();else if(cur)toMap()}});
+setTimeout(()=>$("#pre").classList.add("out"),900);
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Referenced assets (place next to this HTML file): slide-001.jpg, slide-003.jpg, slide-005.jpg, slide-007.jpg, slide-009.jpg, slide-010.jpg -->
+</body>
+</html>
