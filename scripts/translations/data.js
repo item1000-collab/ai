@@ -17,6 +17,9 @@ const sections = [
             "friends-0325-enru.html",
             "friends-0325-enru-sum.html",
             "friends-0325-en-sum.html",
+            "friends-0401-enru.html",
+            "friends-0401-enru-sum.html",
+            "friends-0401-en-sum.html",
         ]
     },
     {
