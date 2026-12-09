@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>FRIENDS Vocab Arcade — The One With The Jellyfish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&family=VT323&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== design tokens ===== */
+:root{
+  --paper:#F4ECD8; --paper-2:#ECE0C2; --ink:#221C2E; --ink-soft:#4A3F57;
+  --teal:#2E7D7B; --teal-deep:#1F5A58; --red:#D9433B; --green:#3E8E54;
+  --gold:#E8B43C; --purple:#7A5CB0; --muted:#7A6E5C; --line:#D8C9A8;
+  --shadow:0 6px 0 rgba(34,28,46,.18); --shadow-sm:0 3px 0 rgba(34,28,46,.18);
+  --r:14px; --r-sm:9px;
+  --font-display:'Press Start 2P','Courier New',monospace;
+  --font-mono:'VT323','Courier New',monospace;
+  --font-body:'Space Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --font-hand:'Caveat','Comic Sans MS',cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font-body); color:var(--ink); line-height:1.55;
+  background:
+    radial-gradient(1200px 600px at 12% -6%, #FBF4DD 0%, transparent 55%),
+    radial-gradient(1000px 700px at 110% 8%, #EFE2BE 0%, transparent 50%),
+    var(--paper);
+  min-height:100vh; padding-top:74px; overflow-x:hidden;
+}
+/* ===== CRT / grain / vignette overlays ===== */
+.fx-scan, .fx-grain, .fx-vig{position:fixed; inset:0; pointer-events:none; z-index:9000}
+.fx-scan{
+  background:repeating-linear-gradient(0deg, rgba(34,28,46,.05) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply; opacity:.5;
+}
+.fx-grain{
+  opacity:.06; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.fx-vig{box-shadow:inset 0 0 180px 40px rgba(34,28,46,.28)}
+@media (prefers-reduced-motion:reduce){ .fx-grain{display:none} }
+
+/* ===== header console ===== */
+header.console{
+  position:fixed; top:0; left:0; right:0; z-index:200;
+  display:flex; align-items:center; gap:10px; padding:10px 14px;
+  background:linear-gradient(180deg, #2A2336, #221C2E);
+  border-bottom:3px solid var(--gold); color:#F4ECD8;
+  box-shadow:0 4px 18px rgba(0,0,0,.3);
+}
+.brand{
+  font-family:var(--font-display); font-size:.62rem; letter-spacing:.02em; line-height:1.25;
+  color:var(--gold); text-shadow:0 2px 0 rgba(0,0,0,.4); white-space:nowrap;
+}
+.brand small{display:block; font-family:var(--font-mono); font-size:.95rem; color:#F4ECD8; letter-spacing:.05em; opacity:.8; margin-top:2px}
+.hud-spacer{flex:1}
+.progress-cells{display:flex; gap:5px}
+.cell{
+  width:14px; height:14px; border-radius:3px; background:#3a3146; border:1px solid #4a3f57;
+  transition:background .2s ease, transform .2s ease;
+}
+.cell.done{background:var(--green); border-color:var(--green); transform:rotate(45deg)}
+.cell.cur{background:var(--gold); border-color:var(--gold)}
+.hud-score{
+  font-family:var(--font-mono); font-size:1.35rem; color:var(--gold); line-height:1;
+  background:rgba(0,0,0,.25); padding:4px 10px; border-radius:6px; border:1px solid #4a3f57;
+  white-space:nowrap;
+}
+.hud-score b{font-size:.7rem; color:#F4ECD8; opacity:.6; display:block; font-family:var(--font-body); font-weight:600; letter-spacing:.1em}
+.icon-btn{
+  appearance:none; cursor:pointer; font-family:var(--font-mono); font-size:1.1rem;
+  background:#3a3146; color:#F4ECD8; border:1px solid #4a3f57; border-radius:8px;
+  width:38px; height:38px; display:grid; place-items:center; transition:transform .1s ease, background .15s ease;
+}
+.icon-btn:hover{background:#463c57}
+.icon-btn:active{transform:translateY(2px)}
+.icon-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+.map-btn{width:auto; padding:0 12px; font-family:var(--font-body); font-weight:700; font-size:.82rem; letter-spacing:.06em}
+
+/* ===== screens ===== */
+main{max-width:980px; margin:0 auto; padding:18px clamp(14px,4vw,30px) 70px}
+.screen{display:none}
+.screen.active{display:block; animation:screenIn .45s cubic-bezier(.2,.7,.3,1)}
+@keyframes screenIn{0%{opacity:0; transform:translateY(14px)}100%{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){ .screen.active{animation:none} }
+
+/* ===== preloader ===== */
+#preloader{
+  position:fixed; inset:0; z-index:9500; display:grid; place-items:center;
+  background:linear-gradient(180deg,#221C2E,#2A2336); color:#F4ECD8; text-align:center; padding:20px;
+  transition:transform .6s cubic-bezier(.6,0,.4,1), opacity .6s ease;
+}
+#preloader.exit{transform:translateY(-100%); opacity:0; pointer-events:none}
+.pl-inner{max-width:520px}
+.pl-title{font-family:var(--font-display); font-size:clamp(.9rem,3.4vw,1.4rem); color:var(--gold); line-height:1.4; text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.pl-sub{font-family:var(--font-mono); font-size:1.4rem; color:#F4ECD8; opacity:.8; margin-top:10px; letter-spacing:.08em}
+.pl-tape{margin:22px auto 8px; width:240px; height:150px; position:relative; opacity:.9}
+.pl-bar{height:6px; width:0; background:var(--gold); border-radius:4px; margin:18px auto 0; max-width:280px; transition:width 1.6s ease}
+.pl-play{
+  margin-top:22px; appearance:none; cursor:pointer; font-family:var(--font-display); font-size:.78rem;
+  color:#221C2E; background:linear-gradient(180deg,var(--gold),#C99330); border:none; border-radius:999px;
+  padding:14px 26px; box-shadow:0 5px 0 #8a6420, 0 10px 22px rgba(0,0,0,.4); letter-spacing:.04em;
+  animation:blink 1.1s steps(2,end) infinite;
+}
+.pl-play:active{transform:translateY(3px); box-shadow:0 2px 0 #8a6420}
+.pl-play:focus-visible{outline:3px solid #F4ECD8; outline-offset:3px}
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){ .pl-play{animation:none} }
+
+/* ===== intro ===== */
+.intro-hero{display:grid; gap:18px; grid-template-columns:1fr; align-items:center}
+@media(min-width:720px){.intro-hero{grid-template-columns:1.1fr .9fr}}
+.intro-card{
+  background:var(--paper-2); border:3px solid var(--ink); border-radius:var(--r);
+  box-shadow:var(--shadow); padding:22px 22px 20px;
+}
+.intro-eyebrow{font-family:var(--font-mono); font-size:1.15rem; color:var(--red); letter-spacing:.1em}
+.intro-title{font-family:var(--font-display); font-size:clamp(1rem,3.6vw,1.55rem); line-height:1.35; color:var(--ink); margin:8px 0 6px}
+.intro-lede{font-size:1.02rem; color:var(--ink-soft); margin:0 0 14px}
+.intro-howto{list-style:none; padding:0; margin:0 0 16px; display:grid; gap:8px}
+.intro-howto li{display:flex; gap:10px; align-items:flex-start; font-size:.92rem; color:var(--ink-soft)}
+.intro-howto li b{font-family:var(--font-mono); color:var(--teal-deep); font-size:1.1rem}
+.slide-frame{
+  border:3px solid var(--ink); border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow);
+  background:var(--ink); position:relative;
+}
+.slide-frame img{display:block; width:100%; height:auto}
+.slide-frame .corner{position:absolute; top:8px; left:8px; font-family:var(--font-mono); color:var(--gold); background:rgba(0,0,0,.6); padding:2px 8px; border-radius:5px; font-size:.9rem}
+
+/* ===== buttons ===== */
+.btn{
+  appearance:none; cursor:pointer; font-family:var(--font-body); font-weight:700; font-size:.95rem;
+  border-radius:10px; padding:12px 20px; border:none; transition:transform .1s ease, box-shadow .15s ease, filter .15s ease;
+}
+.btn:active{transform:translateY(2px)}
+.btn:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.btn-primary{background:var(--teal); color:#fff; box-shadow:0 5px 0 var(--teal-deep)}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-gold{background:linear-gradient(180deg,var(--gold),#C99330); color:#221C2E; box-shadow:0 5px 0 #8a6420}
+.btn-red{background:var(--red); color:#fff; box-shadow:0 5px 0 #9a2f29}
+.btn-ghost{background:transparent; color:var(--ink); border:2px solid var(--ink)}
+.btn-big{font-size:1.05rem; padding:14px 28px}
+.center{text-align:center}
+
+/* ===== level map ===== */
+.map-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px}
+.map-head h2{font-family:var(--font-display); font-size:clamp(.8rem,2.6vw,1.05rem); color:var(--ink); margin:0}
+.map-head .hint{font-family:var(--font-mono); color:var(--muted); font-size:1.05rem}
+.reel-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px}
+.reel{
+  position:relative; cursor:pointer; text-align:left; background:var(--paper-2);
+  border:3px solid var(--ink); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden;
+  padding:0; color:inherit; font-family:inherit; transition:transform .14s ease, box-shadow .14s ease;
+}
+.reel:hover{transform:translateY(-3px); box-shadow:0 9px 0 rgba(34,28,46,.18)}
+.reel:active{transform:translateY(1px)}
+.reel:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+.reel-preview{position:relative; aspect-ratio:16/9; background:var(--ink); overflow:hidden}
+.reel-preview img{width:100%; height:100%; object-fit:cover; display:block; opacity:.92}
+.reel-preview .num{position:absolute; top:8px; left:8px; font-family:var(--font-display); font-size:.6rem; color:#fff; background:rgba(34,28,46,.7); padding:5px 7px; border-radius:5px; letter-spacing:.04em}
+.reel-preview .tag{position:absolute; bottom:8px; right:8px; font-family:var(--font-mono); font-size:.95rem; color:#fff; background:var(--c,var(--teal)); padding:2px 9px; border-radius:5px}
+.reel-body{padding:12px 14px 14px}
+.reel-title{font-family:var(--font-display); font-size:.66rem; line-height:1.4; color:var(--ink); margin:0 0 4px}
+.reel-char{font-family:var(--font-hand); font-size:1.2rem; color:var(--ink-soft); margin:0 0 8px}
+.reel-stars{display:flex; gap:3px; margin-bottom:6px}
+.star{font-size:1rem; color:#C9BEA0; line-height:1}
+.star.on{color:var(--gold); text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.reel-best{font-family:var(--font-mono); font-size:1rem; color:var(--muted)}
+.reel-best b{color:var(--teal-deep); font-size:1.15rem}
+.map-final{margin-top:18px; text-align:center}
+
+/* ===== scene ===== */
+.scene-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+.scene-head h2{font-family:var(--font-display); font-size:clamp(.7rem,2.4vw,.95rem); color:var(--ink); margin:0; line-height:1.4}
+.scene-head .meta{font-family:var(--font-mono); color:var(--muted); font-size:1.05rem}
+.scene-score{margin-left:auto; font-family:var(--font-mono); font-size:1.3rem; color:var(--teal-deep); background:var(--paper-2); border:2px solid var(--line); border-radius:8px; padding:3px 12px}
+.scene-score b{font-size:.7rem; color:var(--muted); font-family:var(--font-body); letter-spacing:.1em; display:block}
+.scene-banner{border:3px solid var(--ink); border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow-sm); margin-bottom:14px; background:var(--ink); position:relative}
+.scene-banner img{display:block; width:100%; height:auto; max-height:230px; object-fit:cover}
+.scene-banner .flavor{position:absolute; left:0; right:0; bottom:0; background:linear-gradient(0deg,rgba(34,28,46,.92),rgba(34,28,46,0)); color:#F4ECD8; padding:30px 14px 10px; font-family:var(--font-hand); font-size:1.2rem}
+.stage{background:var(--paper-2); border:3px solid var(--ink); border-radius:var(--r); box-shadow:var(--shadow); padding:18px; min-height:220px}
+.stage .obj{font-family:var(--font-mono); color:var(--red); font-size:1.1rem; letter-spacing:.06em; margin:0 0 4px}
+.stage .tip{font-family:var(--font-hand); color:var(--ink-soft); font-size:1.2rem; margin:0 0 14px}
+
+/* ===== fill blanks ===== */
+.passage{font-size:1.12rem; line-height:2; color:var(--ink); margin:6px 0 16px}
+.blank{
+  display:inline-block; min-width:90px; padding:2px 10px; margin:0 2px; border-radius:7px;
+  border:2px dashed var(--ink-soft); background:rgba(255,255,255,.5); color:var(--muted);
+  font-family:var(--font-mono); font-size:1.1rem; text-align:center; cursor:pointer; vertical-align:baseline;
+  transition:background .15s ease, border-color .15s ease;
+}
+.blank.sel{border-color:var(--gold); background:rgba(232,180,60,.22); outline:none}
+.blank.filled{border-style:solid; border-color:var(--green); background:rgba(62,142,84,.16); color:var(--green); cursor:default}
+.blank:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.blank.shake{animation:shake .4s}
+.bank{display:flex; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:2px dashed var(--line)}
+.chip{
+  appearance:none; cursor:pointer; font-family:var(--font-mono); font-size:1.1rem; color:var(--ink);
+  background:#fff; border:2px solid var(--ink); border-radius:8px; padding:6px 12px; box-shadow:var(--shadow-sm);
+  transition:transform .1s ease;
+}
+.chip:hover{transform:translateY(-1px)}
+.chip:active{transform:translateY(2px)}
+.chip:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.chip.used{opacity:.3; pointer-events:none; text-decoration:line-through}
+.chip.shake{animation:shake .4s}
+
+/* ===== multiple choice / bonus ===== */
+.q-text{font-size:1.12rem; color:var(--ink); margin:0 0 14px; font-weight:600}
+.opts{display:grid; gap:10px}
+.opt{
+  appearance:none; cursor:pointer; text-align:left; font-family:var(--font-body); font-size:1rem; color:var(--ink);
+  background:#fff; border:2px solid var(--ink); border-radius:10px; padding:12px 14px; box-shadow:var(--shadow-sm);
+  transition:transform .1s ease, background .15s ease, border-color .15s ease;
+}
+.opt:hover{transform:translateY(-1px); border-color:var(--teal)}
+.opt:active{transform:translateY(2px)}
+.opt:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.opt:disabled{cursor:default}
+.opt.correct{background:rgba(62,142,84,.18); border-color:var(--green); color:var(--green); font-weight:700}
+.opt.wrong{background:rgba(217,67,59,.16); border-color:var(--red); color:var(--red); font-weight:700}
+.opt.shake{animation:shake .4s}
+.reaction{
+  margin-top:14px; background:#fff; border-left:5px solid var(--gold); border-radius:0 10px 10px 0;
+  padding:10px 14px; display:none;
+}
+.reaction.show{display:block; animation:fadein .3s}
+.reaction .who{font-family:var(--font-mono); color:var(--teal-deep); font-size:1.05rem; letter-spacing:.06em}
+.reaction .say{font-family:var(--font-hand); font-size:1.3rem; color:var(--ink); margin-top:2px}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.q-nav{margin-top:14px; text-align:right}
+
+/* ===== true/false ===== */
+.tf-card{background:#fff; border:3px solid var(--ink); border-radius:var(--r); padding:18px; box-shadow:var(--shadow-sm)}
+.tf-stmt{font-size:1.15rem; line-height:1.5; color:var(--ink); margin:0 0 14px; min-height:3em}
+.tf-bar{height:10px; background:var(--paper-2); border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-bottom:14px}
+.tf-bar .fill{height:100%; width:100%; background:linear-gradient(90deg,var(--green),var(--teal)); transition:width .1s linear}
+.tf-bar.warn .fill{background:var(--red); animation:pulse .6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.tf-bar.warn .fill{animation:none}}
+.tf-btns{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.tf-btn{
+  appearance:none; cursor:pointer; font-family:var(--font-display); font-size:.6rem; letter-spacing:.04em;
+  padding:16px 8px; border-radius:10px; border:none; color:#fff; transition:transform .1s ease, filter .15s ease;
+}
+.tf-btn:active{transform:translateY(2px)}
+.tf-btn:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.tf-real{background:var(--green); box-shadow:0 5px 0 #2c6b3e}
+.tf-del{background:var(--red); box-shadow:0 5px 0 #9a2f29}
+.tf-btn:disabled{opacity:.5; cursor:default}
+.tf-explain{margin-top:14px; background:var(--paper-2); border-left:5px solid var(--teal); border-radius:0 10px 10px 0; padding:10px 14px; display:none; font-size:.95rem; color:var(--ink-soft)}
+.tf-explain.show{display:block; animation:fadein .3s}
+.tf-explain b{color:var(--ink)}
+.streak-chip{font-family:var(--font-mono); font-size:1.1rem; color:var(--gold); background:rgba(34,28,46,.06); border:1px solid var(--line); border-radius:8px; padding:3px 10px}
+
+/* ===== match ===== */
+.match-ex{font-family:var(--font-mono); font-size:1.05rem; color:var(--ink-soft); background:#fff; border:2px dashed var(--line); border-radius:8px; padding:8px 12px; margin-bottom:14px}
+.match-ex b{color:var(--teal-deep)}
+.match-cols{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.m-item{
+  display:block; width:100%; appearance:none; cursor:pointer; text-align:center; font-family:var(--font-mono); font-size:1.05rem;
+  background:#fff; border:2px solid var(--ink); border-radius:10px; padding:12px 10px; box-shadow:var(--shadow-sm); color:var(--ink);
+  transition:transform .1s ease, background .15s ease, border-color .15s ease;
+}
+.m-item:hover{transform:translateY(-1px)}
+.m-item:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.m-item:disabled{cursor:default}
+.m-item.sel{background:rgba(232,180,60,.22); border-color:var(--gold)}
+.m-item.matched{background:rgba(62,142,84,.16); border-color:var(--green); color:var(--green); pointer-events:none}
+.m-item.shake{animation:shake .4s}
+.match-meta{font-family:var(--font-mono); font-size:1.1rem; color:var(--muted); margin-bottom:10px}
+.match-meta b{color:var(--teal-deep); font-size:1.25rem}
+
+/* ===== animations ===== */
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none!important}}
+
+/* ===== modals ===== */
+.modal{position:fixed; inset:0; z-index:8000; display:none; place-items:center; padding:18px; background:rgba(20,16,28,.7); backdrop-filter:blur(2px)}
+.modal.show{display:grid; animation:fadein .25s}
+.modal-card{background:var(--paper); border:3px solid var(--ink); border-radius:var(--r); box-shadow:0 14px 40px rgba(0,0,0,.5); max-width:460px; width:100%; padding:22px; text-align:center; animation:popin .35s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes popin{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.modal-card{animation:none}}
+.modal-card h3{font-family:var(--font-display); font-size:.78rem; color:var(--ink); margin:0 0 6px; line-height:1.4}
+.modal-card .m-char{font-family:var(--font-hand); font-size:1.3rem; color:var(--ink-soft); margin:0 0 10px}
+.modal-card .m-obj{font-family:var(--font-mono); color:var(--red); font-size:1.05rem; margin-bottom:10px}
+.modal-card .m-tip{font-size:.95rem; color:var(--ink-soft); background:var(--paper-2); border-radius:8px; padding:10px; margin-bottom:14px}
+.modal-stars{font-size:2rem; margin:6px 0 4px; color:#C9BEA0}
+.modal-stars .s.on{color:var(--gold); display:inline-block; animation:starpop .5s}
+@keyframes starpop{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.4) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+@media (prefers-reduced-motion:reduce){.modal-stars .s.on{animation:none}}
+.modal-score{font-family:var(--font-mono); font-size:2.4rem; color:var(--teal-deep); line-height:1}
+.modal-row{font-family:var(--font-mono); font-size:1.05rem; color:var(--muted); margin-top:6px}
+.modal-row b{color:var(--ink)}
+.modal-msg{font-family:var(--font-hand); font-size:1.35rem; color:var(--ink); margin:10px 0 14px}
+.modal-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+
+/* ===== toast ===== */
+#toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:8200; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none}
+.toast{background:var(--ink); color:#F4ECD8; font-family:var(--font-mono); font-size:1.1rem; padding:9px 16px; border-radius:8px; border:1px solid var(--gold); box-shadow:0 6px 18px rgba(0,0,0,.4); animation:toastin .3s, toastout .3s 2.2s forwards}
+@keyframes toastin{from{opacity:0; transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes toastout{to{opacity:0; transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+
+/* ===== floating pop ===== */
+.floatpop{position:fixed; z-index:8300; pointer-events:none; font-family:var(--font-mono); font-weight:700; font-size:1.3rem; animation:floatup 1s ease forwards}
+@keyframes floatup{0%{opacity:0; transform:translateY(0) scale(.8)}20%{opacity:1; transform:translateY(-10px) scale(1.1)}100%{opacity:0; transform:translateY(-60px) scale(1)}}
+@media (prefers-reduced-motion:reduce){.floatpop{animation:none; opacity:1}}
+
+/* ===== confetti canvas ===== */
+#confetti{position:fixed; inset:0; z-index:8100; pointer-events:none}
+
+/* ===== finale ===== */
+.finale-wrap{text-align:center}
+.finale-title{font-family:var(--font-display); font-size:clamp(1rem,3.6vw,1.5rem); color:var(--ink); line-height:1.4; margin:0 0 6px}
+.finale-rank{font-family:var(--font-hand); font-size:1.8rem; color:var(--red); margin:0 0 14px}
+.finale-totals{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:18px}
+.finale-stat{background:var(--paper-2); border:3px solid var(--ink); border-radius:var(--r); box-shadow:var(--shadow-sm); padding:14px 22px; min-width:120px}
+.finale-stat b{font-family:var(--font-mono); font-size:2.2rem; color:var(--teal-deep); display:block; line-height:1}
+.finale-stat span{font-family:var(--font-mono); font-size:.95rem; color:var(--muted); letter-spacing:.1em}
+.finale-table{width:100%; border-collapse:collapse; background:var(--paper-2); border:3px solid var(--ink); border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow-sm); margin-bottom:18px}
+.finale-table th,.finale-table td{padding:9px 10px; text-align:left; border-bottom:1px solid var(--line); font-size:.92rem}
+.finale-table th{background:var(--ink); color:var(--gold); font-family:var(--font-mono); font-size:1rem; letter-spacing:.05em}
+.finale-table td.num{font-family:var(--font-mono); color:var(--teal-deep); font-size:1.1rem}
+.finale-table tr:last-child td{border-bottom:none}
+.finale-slide{border:3px solid var(--ink); border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow); max-width:520px; margin:0 auto 18px}
+.finale-slide img{display:block; width:100%; height:auto}
+
+/* ===== utility ===== */
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.muted{color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+</style>
+</head>
+<body>
+
+<!-- ===== atmosphere overlays ===== -->
+<div class="fx-grain" aria-hidden="true"></div>
+<div class="fx-scan" aria-hidden="true"></div>
+<div class="fx-vig" aria-hidden="true"></div>
+
+<!-- ===== preloader ===== -->
+<div id="preloader" role="dialog" aria-label="Loading the arcade">
+  <div class="pl-inner">
+    <div class="pl-title">FRIENDS<br>VOCAB ARCADE</div>
+    <div class="pl-sub">THE ONE WITH THE JELLYFISH</div>
+    <div class="pl-bar" id="plBar"></div>
+    <button class="pl-play" id="plPlay" type="button">▶ PLAY</button>
+  </div>
+</div>
+
+<!-- ===== header console ===== -->
+<header class="console" role="banner">
+  <div class="brand">FRIENDS Vocab Arcade<small>The One With The Jellyfish</small></div>
+  <div class="hud-spacer"></div>
+  <div class="progress-cells" id="cells" aria-label="Level progress"></div>
+  <div class="hud-score" aria-live="polite"><b>SCORE</b><span id="hudScore">0</span></div>
+  <button class="icon-btn" id="sndBtn" type="button" aria-label="Toggle sound" title="Sound on/off">🔊</button>
+  <button class="icon-btn map-btn" id="mapBtn" type="button" aria-label="Back to level map">MAP</button>
+</header>
+
+<main>
+  <!-- ===== intro ===== -->
+  <section class="screen active" id="screen-intro" aria-label="Intro">
+    <div class="intro-hero">
+      <div class="intro-card">
+        <div class="intro-eyebrow">EPISODE STUDY · S04E01</div>
+        <h1 class="intro-title">Learn English with The 90s</h1>
+        <p class="intro-lede">A retro arcade built on a single Friends episode. Five reels, five mechanics, one beach house full of phrasal verbs, idioms, and one painful apostrophe. Free order — enter any reel, any time.</p>
+        <ul class="intro-howto">
+          <li><b>01</b><span>Every reel is unlocked from the start. Play them in any order, replay any time.</span></li>
+          <li><b>02</b><span>Score grows with streaks and speed. Mistakes cost points and stars.</span></li>
+          <li><b>03</b><span>Earn 3 stars with no mistakes, 2 with one or two, 1 with more.</span></li>
+          <li><b>04</b><span>Finish all five reels to unlock the finale and your rank.</span></li>
+        </ul>
+        <button class="btn btn-gold btn-big" id="enterBtn" type="button">ENTER THE ARCADE ▶</button>
+      </div>
+      <div class="slide-frame">
+        <img src="slide-001.jpg" alt="Title slide of the Friends English lesson" loading="eager">
+        <span class="corner">REEL 00 · TITLE</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== level map ===== -->
+  <section class="screen" id="screen-map" aria-label="Level map">
+    <div class="map-head">
+      <h2>SELECT A REEL</h2>
+      <span class="hint">free order · replay any time</span>
+    </div>
+    <div class="reel-grid" id="reelGrid"></div>
+    <div class="map-final" id="mapFinal" hidden>
+      <button class="btn btn-red btn-big" id="finalBtn" type="button">FINALE: SEE YOUR RANK 🎬</button>
+    </div>
+  </section>
+
+  <!-- ===== scene ===== -->
+  <section class="screen" id="screen-scene" aria-label="Level scene">
+    <div class="scene-head">
+      <button class="btn btn-ghost" id="sceneBack" type="button" aria-label="Back to map">◀ MAP</button>
+      <h2 id="sceneTitle">—</h2>
+      <span class="meta" id="sceneMeta"></span>
+      <div class="scene-score"><b>REEL SCORE</b><span id="sceneScore">0</span></div>
+    </div>
+    <div class="scene-banner">
+      <img id="sceneImg" src="slide-004.jpg" alt="Scene illustration">
+      <div class="flavor" id="sceneFlavor"></div>
+    </div>
+    <div class="stage" id="sceneStage"></div>
+  </section>
+
+  <!-- ===== finale ===== -->
+  <section class="screen" id="screen-finale" aria-label="Finale">
+    <div class="finale-wrap">
+      <div class="finale-slide"><img src="slide-016.jpg" alt="Great job closing slide"></div>
+      <h2 class="finale-title">GREAT JOB!</h2>
+      <p class="finale-rank" id="finaleRank">—</p>
+      <div class="finale-totals">
+        <div class="finale-stat"><b id="finTotalScore">0</b><span>TOTAL SCORE</span></div>
+        <div class="finale-stat"><b id="finTotalStars">0</b><span>TOTAL STARS</span></div>
+        <div class="finale-stat"><b id="finLevels">0/5</b><span>REELS DONE</span></div>
+      </div>
+      <table class="finale-table" id="finTable"></table>
+      <button class="btn btn-ghost btn-big" id="rewindBtn" type="button">⏪ REWIND THE TAPE</button>
+      <p class="muted mono" style="margin-top:14px;font-size:1rem">Rewind wipes all saved scores and stars.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ===== briefing modal ===== -->
+<div class="modal" id="briefing" role="dialog" aria-modal="true" aria-labelledby="brTitle">
+  <div class="modal-card">
+    <h3 id="brTitle">—</h3>
+    <p class="m-char" id="brChar"></p>
+    <p class="m-obj" id="brObj"></p>
+    <p class="m-tip" id="brTip"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="brCancel" type="button">NOT YET</button>
+      <button class="btn btn-primary" id="brStart" type="button">START REEL ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== results modal ===== -->
+<div class="modal" id="results" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+  <div class="modal-card">
+    <h3 id="rsTitle">REEL COMPLETE</h3>
+    <div class="modal-stars" id="rsStars" aria-label="Stars earned"></div>
+    <div class="modal-score" id="rsScore">0</div>
+    <div class="modal-row">BEST <b id="rsBest">0</b></div>
+    <div class="modal-row">MISTAKES <b id="rsMistakes">0</b></div>
+    <p class="modal-msg" id="rsMsg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="rsReplay" type="button">REPLAY</button>
+      <button class="btn btn-gold" id="rsMap" type="button">BACK TO MAP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== toast / confetti ===== -->
+<div id="toast" aria-live="polite" aria-atomic="false"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== utilities ===== */
+var $ = function(sel, ctx){ return (ctx||document).querySelector(sel); };
+var $$ = function(sel, ctx){ return Array.prototype.slice.call((ctx||document).querySelectorAll(sel)); };
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function shuffle(arr){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function refreshIcons(){ try{ if(window.lucide) window.lucide.createIcons(); }catch(e){} }
+
+/* ===== toast / popFloat / confetti ===== */
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function toast(msg){
+  var box = $("#toast"); if(!box) return;
+  var el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2700);
+}
+function popFloat(text, x, y, color){
+  if(reduceMotion) return;
+  var el = document.createElement("div"); el.className = "floatpop";
+  el.textContent = text; el.style.left = x+"px"; el.style.top = y+"px"; el.style.color = color||"#2E7D7B";
+  document.body.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 1000);
+}
+var confettiCanvas = $("#confetti"), cctx = null, confParts = [], confRAF = null;
+function confResize(){ if(!confettiCanvas) return; confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight; }
+function spawnConfetti(x, y, n){
+  if(reduceMotion || !confettiCanvas) return;
+  if(!cctx){ cctx = confettiCanvas.getContext("2d"); confResize(); }
+  var cols = ["#E8B43C","#D9433B","#2E7D7B","#3E8E54","#7A5CB0","#F4ECD8"];
+  n = n||60;
+  for(var i=0;i<n;i++){
+    confParts.push({
+      x:x, y:y,
+      vx:(Math.random()-0.5)*8, vy:Math.random()*-9-3,
+      g:0.32, w:6+Math.random()*5, h:8+Math.random()*6,
+      rot:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.3,
+      col:cols[Math.floor(Math.random()*cols.length)], life:120
+    });
+  }
+  if(!confRAF) confLoop();
+}
+function confLoop(){
+  cctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+  for(var i=confParts.length-1;i>=0;i--){
+    var p = confParts[i];
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life--;
+    cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.rot);
+    cctx.fillStyle = p.col; cctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cctx.restore();
+    if(p.life<=0 || p.y>confettiCanvas.height+30) confParts.splice(i,1);
+  }
+  if(confParts.length){ confRAF = requestAnimationFrame(confLoop); }
+  else { confRAF = null; cctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); }
+}
+
+/* ===== sound (Web Audio API, synthesized) ===== */
+var AC = null, muted = false;
+function ensureAudio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+  if(AC && AC.state==="suspended"){ try{ AC.resume(); }catch(e){} }
+}
+function tone(freq, dur, type, vol, when){
+  if(!AC || muted) return;
+  when = when || AC.currentTime;
+  var osc = AC.createOscillator(), g = AC.createGain();
+  osc.type = type||"square"; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(vol||0.2, when+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+  osc.connect(g); g.connect(AC.destination);
+  osc.start(when); osc.stop(when+dur+0.02);
+}
+function noiseBurst(dur, vol){
+  if(!AC || muted) return;
+  var sr = AC.sampleRate, len = Math.floor(sr*dur), buf = AC.createBuffer(1,len,sr), d = buf.getChannelData(0);
+  for(var i=0;i<len;i++){ d[i] = (Math.random()*2-1) * (1 - i/len); }
+  var src = AC.createBufferSource(); src.buffer = buf;
+  var g = AC.createGain(); g.gain.value = vol||0.18;
+  var f = AC.createBiquadFilter(); f.type="highpass"; f.frequency.value=900;
+  src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+}
+var SFX = {
+  click: function(){ tone(440,0.06,"square",0.12); },
+  flip:  function(){ tone(220,0.09,"triangle",0.14); tone(330,0.07,"triangle",0.1, (AC?AC.currentTime+0.05:0)); },
+  correct: function(){ tone(523,0.09,"square",0.16); tone(659,0.09,"square",0.16,(AC?AC.currentTime+0.09:0)); tone(784,0.14,"square",0.16,(AC?AC.currentTime+0.18:0)); },
+  wrong: function(){ tone(200,0.16,"sawtooth",0.16); tone(140,0.2,"sawtooth",0.14,(AC?AC.currentTime+0.1:0)); },
+  match: function(){ tone(659,0.08,"square",0.15); tone(880,0.12,"square",0.15,(AC?AC.currentTime+0.08:0)); },
+  fanfare: function(){ var t=AC?AC.currentTime:0; [523,659,784,1047].forEach(function(f,i){ tone(f,0.16,"square",0.16,t+i*0.12); }); },
+  tick: function(){ tone(1200,0.03,"square",0.05); },
+  cheer: function(){ noiseBurst(0.5,0.22); setTimeout(function(){ noiseBurst(0.4,0.16); },120); }
+};
+function play(name){ if(muted||!AC) return; if(SFX[name]) SFX[name](); }
+
+/* ===== storage ===== */
+var STORE_KEY = "friendsVocabArcade.v1";
+function loadProgress(){
+  try{ var s = localStorage.getItem(STORE_KEY); if(s){ var p = JSON.parse(s); if(p && p.levels) return p; } }catch(e){}
+  return { version:1, levels:{} };
+}
+var progress = loadProgress();
+function saveProgress(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }catch(e){} }
+function levelBest(id){ return progress.levels[id] || { bestScore:0, bestStars:0, completed:false }; }
+function recordLevel(id, score, stars){
+  var b = levelBest(id);
+  b.bestScore = Math.max(b.bestScore, score);
+  b.bestStars = Math.max(b.bestStars, stars);
+  b.completed = true;
+  progress.levels[id] = b; saveProgress();
+}
+function allCompleted(){ return SCENES.every(function(s){ return levelBest(s.id).completed; }); }
+function totalScore(){ return SCENES.reduce(function(a,s){ return a + levelBest(s.id).bestScore; },0); }
+function totalStars(){ return SCENES.reduce(function(a,s){ return a + levelBest(s.id).bestStars; },0); }
+function resetProgress(){ progress = { version:1, levels:{} }; try{ localStorage.removeItem(STORE_KEY); }catch(e){} saveProgress(); }
+function loadMute(){ try{ return localStorage.getItem(STORE_KEY+".mute") === "1"; }catch(e){ return false; } }
+function saveMute(){ try{ localStorage.setItem(STORE_KEY+".mute", muted?"1":"0"); }catch(e){} }
+muted = loadMute();
+
+/* ===== game data (constants) ===== */
+var SCENES = [
+  { id:"letter",  num:1, title:"The 18-Page Letter", char:"Ross & Rachel",        color:"#2E7D7B", slide:"slide-004.jpg", tag:"Fill the Blanks", obj:"Complete the beach-house exchange.", tip:"Click a blank, then a word. Wrong words bounce back.", flavor:"5:30 AM. Eighteen pages, front and back. The letter lies unread..." },
+  { id:"grammar", num:2, title:"Grammar Storm",       char:"Ross",                 color:"#E8B43C", slide:"slide-006.jpg", tag:"Multiple Choice", obj:"Survive Ross's spelling insult.", tip:"Three options, one attempt. Mind the apostrophe.", flavor:"Ross storms toward the door, spelling every syllable aloud..." },
+  { id:"beach",   num:3, title:"Beach or Bust",        char:"Joey & Chandler",      color:"#D9433B", slide:"slide-008.jpg", tag:"Real or Delusion", obj:"Sort beach facts from delusions.", tip:"Arrow keys + Enter. Read the explanation, then NEXT.", flavor:"Two miles from the house. A sting. A cure nobody wants to name..." },
+  { id:"family",  num:4, title:"Family Ties",          char:"Phoebe & Phoebe Sr.",  color:"#3E8E54", slide:"slide-010.jpg", tag:"Match the Meaning", obj:"Pair each phrase with its meaning.", tip:"Click a word, then its meaning. Example: boasts → proudly has.", flavor:"Phoebe threatens to leave forever. Pizza and The Beatles have other plans..." },
+  { id:"rewind",  num:5, title:"Tape Rewind",          char:"Gemini Notebook",      color:"#7A5CB0", slide:"slide-012.jpg", tag:"Timed Bonus", obj:"Answer fast across every topic.", tip:"Streak × multiplier. The timer flashes red near the end.", flavor:"The whole episode on one tape. Press play, talk fast..." }
+];
+
+/* ----- Q set: Fill the blanks (reel 1) ----- */
+var Q_LETTER = {
+  passage: "Ross and Rachel decided to {{0}} their romance at the beach house. To prove he had grown, Rachel demanded that Ross {{1}} for every past mistake. She handed him an eighteen-page letter, written {{2}}, that seemed to {{3}} forever. Exhausted at 5:30 AM, Ross fell asleep — and then {{4}} nothing at all.",
+  blanks: [
+    { answer:"reignite" },
+    { answer:"take full responsibility" },
+    { answer:"front and back" },
+    { answer:"ramble on" },
+    { answer:"owned up to" }
+  ],
+  bank: ["reignite","take full responsibility","front and back","ramble on","owned up to","walk out on","step up","stage fright"]
+};
+
+/* ----- Q set: Multiple choice (reel 2) ----- */
+var Q_GRAMMAR = [
+  { q:"Ross shouts: “Y-O-U-apostrophe-R-E means 'you are'.” What is YOU'RE?",
+    options:["A contraction of “you are”","A possessive meaning “belonging to you”","The plural of “you”"],
+    answer:"A contraction of “you are”",
+    reaction:{ char:"Ross", text:"Correct. At least someone in this apartment can spell." } },
+  { q:"Which sentence uses YOUR correctly?",
+    options:["“I still have your letter!”","“Your going to read it tonight.”","“Is your at home playing Scrabble?”"],
+    answer:"“I still have your letter!”",
+    reaction:{ char:"Rachel", text:"Exactly. And that letter is still mine." } },
+  { q:"Ross's insult lands because the two forms…",
+    options:["sound identical in speech","are spelled exactly the same","do not exist in English"],
+    answer:"sound identical in speech",
+    reaction:{ char:"Gemini Notebook", text:"Precisely. Spelling preserves a distinction that pronunciation has erased." } },
+  { q:"Complete the rule: if “you are” fits the sentence, the correct word is…",
+    options:["you're","your","youre"],
+    answer:"you're",
+    reaction:{ char:"Ross", text:"Yes! Apostrophe, R, E. It is not difficult." } }
+];
+
+/* ----- Q set: Real or Delusion (reel 3) ----- */
+var Q_BEACH = [
+  { text:"Monica got a terrible jellyfish sting two miles from the house.", real:true, explain:"The lesson states Monica gets a terrible sting and the group is two miles from the house and in a panic." },
+  { text:"Joey remembered a bizarre cure he saw on The Discovery Channel.", real:true, explain:"Joey recalls a bizarre Discovery Channel cure — but when it is time to perform it, things go wrong." },
+  { text:"Joey successfully cured Monica's sting himself.", real:false, explain:"False. Joey got stage fright, so Chandler had to perform the cure." },
+  { text:"Stage fright means nervousness felt when performing in front of others.", real:true, explain:"That is the lesson's exact definition of stage fright." },
+  { text:"To step up means to run away from responsibility.", real:false, explain:"False. Step up means to take action and responsibility when there is a need." },
+  { text:"The cure required an extreme measure too awkward to perform under pressure.", real:true, explain:"The lesson keeps the remedy tactfully vague as an extreme measure Joey could not perform." }
+];
+
+/* ----- Q set: Match the meaning (reel 4) ----- */
+var Q_FAMILY = [
+  { word:"ramble on",     meaning:"talk forever without a point" },
+  { word:"own up to",     meaning:"admit you did wrong" },
+  { word:"step up",       meaning:"take responsibility when needed" },
+  { word:"stage fright",  meaning:"nerves before performing" },
+  { word:"walk out on",   meaning:"abandon someone in need" },
+  { word:"have in common",meaning:"share traits or interests" }
+];
+
+/* ----- Q set: Timed bonus (reel 5) ----- */
+var Q_REWIND = [
+  { q:"Rachel's letter demanded that Ross ___.", options:["take full responsibility","buy a Scrabble set","apologize to Bonnie"], answer:"take full responsibility" },
+  { q:"YOU'RE is a contraction of ___.", options:["you are","your","you were"], answer:"you are" },
+  { q:"Joey got ___ and could not perform the cure.", options:["stage fright","a sunburn","the hiccups"], answer:"stage fright" },
+  { q:"To walk out on someone means to ___.", options:["abandon them","hug them","text them"], answer:"abandon them" },
+  { q:"Phoebe Sr. named pizza and ___ as shared traits.", options:["The Beatles","opera","tennis"], answer:"The Beatles" },
+  { q:"To ramble on is to talk without a clear ___.", options:["point","accent","microphone"], answer:"point" },
+  { q:"To own up to something means to ___ it.", options:["admit you did","forget","deny"], answer:"admit you did" },
+  { q:"Rachel's letter was eighteen pages, ___.", options:["front and back","in crayon","in French"], answer:"front and back" },
+  { q:"To step up is to take ___ when there is a need.", options:["action and responsibility","a nap","a selfie"], answer:"action and responsibility" },
+  { q:"Monica was stung by a ___.", options:["jellyfish","sea urchin","crab"], answer:"jellyfish" }
+];
+
+/* ===== state ===== */
+var state = {
+  screen:"intro", current:null,
+  levelScore:0, mistakes:0, streak:0,
+  cleanup:null
+};
+var timers = [], bound = [], pBound = [];
+function tAdd(id){ timers.push(id); }
+function clearTimers(){ timers.forEach(function(id){ clearTimeout(id); clearInterval(id); }); timers = []; }
+/* on()  — per-level listeners (engines): cleared on cleanup / re-render. */
+function on(el, ev, fn, opts){ el.addEventListener(ev, fn, opts); bound.push([el,ev,fn,opts]); }
+function clearBound(){ bound.forEach(function(b){ try{ b[0].removeEventListener(b[1],b[2],b[3]); }catch(e){} }); bound = []; }
+/* onP() — persistent listeners (header, modals, finale, map grid): bound once, never cleared. */
+function onP(el, ev, fn, opts){ el.addEventListener(ev, fn, opts); pBound.push([el,ev,fn,opts]); }
+function setCleanup(fn){ state.cleanup = fn; }
+function runCleanup(){ if(state.cleanup){ try{ state.cleanup(); }catch(e){} state.cleanup = null; } clearTimers(); clearBound(); }
+
+/* ===== screen management ===== */
+function showScreen(id){
+  $$(".screen").forEach(function(s){ s.classList.remove("active"); });
+  var el = $("#screen-"+id); if(el) el.classList.add("active");
+  state.screen = id;
+  window.scrollTo({ top:0, behavior: reduceMotion ? "auto" : "smooth" });
+}
+
+/* ===== HUD ===== */
+function updateHUD(){
+  $("#hudScore").textContent = String(totalScore());
+  var cells = $("#cells"); cells.innerHTML = "";
+  SCENES.forEach(function(s){
+    var d = document.createElement("span");
+    d.className = "cell" + (levelBest(s.id).completed ? " done" : "") + (state.current===s.id ? " cur" : "");
+    d.setAttribute("aria-label", s.title + (levelBest(s.id).completed ? " — completed" : " — not started"));
+    cells.appendChild(d);
+  });
+}
+
+/* ===== sound button ===== */
+function renderSound(){ $("#sndBtn").textContent = muted ? "🔇" : "🔊"; $("#sndBtn").setAttribute("aria-pressed", muted ? "true":"false"); }
+
+/* ===== preloader ===== */
+(function preload(){
+  var bar = $("#plBar");
+  setTimeout(function(){ bar.style.width = "100%"; }, 60);
+  var pl = $("#preloader"), btn = $("#plPlay");
+  function exit(){
+    ensureAudio(); play("fanfare");
+    pl.classList.add("exit");
+    setTimeout(function(){ pl.style.display = "none"; }, 650);
+  }
+  btn.addEventListener("click", exit);
+  pl.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); exit(); } });
+})();
+
+/* ===== intro / header wiring (persistent) ===== */
+onP($("#enterBtn"), "click", function(){ ensureAudio(); play("click"); showScreen("map"); renderMap(); updateHUD(); });
+onP($("#mapBtn"), "click", function(){ play("click"); backToMap(); });
+onP($("#sndBtn"), "click", function(){ ensureAudio(); muted = !muted; saveMute(); renderSound(); if(!muted) play("click"); });
+/* level map grid: bound once on the persistent grid element (survives innerHTML rebuilds) */
+onP($("#reelGrid"), "click", function(e){
+  var card = e.target.closest(".reel"); if(!card) return;
+  ensureAudio(); play("click");
+  openBriefing(card.getAttribute("data-id"));
+});
+
+/* ===== level map ===== */
+function renderMap(){
+  var grid = $("#reelGrid");
+  var html = "";
+  SCENES.forEach(function(s){
+    var b = levelBest(s.id);
+    var stars = "";
+    for(var i=0;i<3;i++){ stars += '<span class="star'+(i<b.bestStars?" on":"")+'">★</span>'; }
+    html +=
+      '<button class="reel" type="button" data-id="'+s.id+'" style="--c:'+s.color+'" aria-label="Open reel '+s.num+': '+s.title+', '+s.tag+'. '+(b.completed?'Completed, '+b.bestStars+' stars, best '+b.bestScore+'.':'Not started.')+'">'+
+        '<span class="reel-preview">'+
+          '<img src="'+s.slide+'" alt="'+s.title+' illustration" loading="lazy">'+
+          '<span class="num">REEL '+String(s.num).padStart(2,"0")+'</span>'+
+          '<span class="tag">'+s.tag+'</span>'+
+        '</span>'+
+        '<span class="reel-body">'+
+          '<span class="reel-title">'+s.title+'</span>'+
+          '<span class="reel-char">'+s.char+'</span>'+
+          '<span class="reel-stars">'+stars+'</span>'+
+          '<span class="reel-best">BEST <b>'+(b.completed?b.bestScore:0)+'</b></span>'+
+        '</span>'+
+      '</button>';
+  });
+  grid.innerHTML = html;
+  /* grid click handled by the persistent onP listener bound once at init */
+  $("#mapFinal").hidden = !allCompleted();
+}
+
+/* ===== briefing modal ===== */
+var pendingScene = null;
+function openBriefing(id){
+  var s = SCENES.filter(function(x){ return x.id===id; })[0]; if(!s) return;
+  pendingScene = s;
+  $("#brTitle").textContent = "REEL "+String(s.num).padStart(2,"0")+" · "+s.title;
+  $("#brChar").textContent = s.char;
+  $("#brObj").textContent = s.obj;
+  $("#brTip").textContent = s.tip;
+  $("#briefing").classList.add("show");
+  setTimeout(function(){ $("#brStart").focus(); }, 50);
+}
+function closeBriefing(){ $("#briefing").classList.remove("show"); }
+onP($("#brCancel"), "click", function(){ play("click"); closeBriefing(); });
+onP($("#brStart"), "click", function(){ play("click"); closeBriefing(); if(pendingScene) startLevel(pendingScene); });
+
+/* ===== level lifecycle ===== */
+function startLevel(scene){
+  runCleanup();
+  state.current = scene.id;
+  state.levelScore = 0; state.mistakes = 0; state.streak = 0;
+  $("#sceneTitle").textContent = "REEL "+String(scene.num).padStart(2,"0")+" · "+scene.title;
+  $("#sceneMeta").textContent = scene.tag;
+  $("#sceneImg").src = scene.slide;
+  $("#sceneImg").alt = scene.title+" illustration";
+  $("#sceneFlavor").textContent = scene.flavor;
+  $("#sceneScore").textContent = "0";
+  showScreen("scene");
+  updateHUD();
+  if(scene.id==="letter") engineFillBlanks(scene);
+  else if(scene.id==="grammar") engineMultipleChoice(scene);
+  else if(scene.id==="beach") engineTrueFalse(scene);
+  else if(scene.id==="family") engineMatch(scene);
+  else if(scene.id==="rewind") engineTimedBonus(scene);
+}
+function backToMap(){
+  runCleanup(); state.current = null;
+  showScreen("map"); renderMap(); updateHUD();
+}
+onP($("#sceneBack"), "click", function(){ play("click"); backToMap(); });
+
+/* ===== scoring helpers ===== */
+function addCorrect(pts, x, y){
+  state.levelScore += pts; state.streak++;
+  $("#sceneScore").textContent = String(state.levelScore);
+  play("correct");
+  if(x!=null) popFloat("+"+pts, x, y, "#3E8E54");
+}
+function addMistake(pen, x, y){
+  state.levelScore = Math.max(0, state.levelScore - pen);
+  state.mistakes++; state.streak = 0;
+  $("#sceneScore").textContent = String(state.levelScore);
+  play("wrong");
+  if(x!=null) popFloat("-"+pen, x, y, "#D9433B");
+}
+function starsFor(mistakes){ return mistakes===0 ? 3 : (mistakes<=2 ? 2 : 1); }
+function finishLevel(scene){
+  runCleanup();
+  var score = state.levelScore, mistakes = state.mistakes;
+  var stars = starsFor(mistakes);
+  recordLevel(scene.id, score, stars);
+  // results modal
+  $("#rsTitle").textContent = "REEL "+String(scene.num).padStart(2,"0")+" COMPLETE";
+  var sh = "";
+  for(var i=0;i<3;i++){ sh += '<span class="s'+(i<stars?" on":"")+'">★</span>'; }
+  $("#rsStars").innerHTML = sh;
+  $("#rsScore").textContent = String(score);
+  $("#rsBest").textContent = String(levelBest(scene.id).bestScore);
+  $("#rsMistakes").textContent = String(mistakes);
+  var msg = stars===3 ? "Flawless run — you stepped up!" : (stars===2 ? "Solid tape. One more pass for three stars." : "Rewind and try again — you have got this.");
+  $("#rsMsg").textContent = msg;
+  $("#results").classList.add("show");
+  state.current = scene.id; // keep highlighted
+  updateHUD();
+  if(stars>=2){ play("fanfare"); setTimeout(function(){ play("cheer"); }, 280); spawnConfetti(window.innerWidth/2, window.innerHeight*0.4, stars===3?90:55); }
+  else { play("wrong"); }
+  state._lastScene = scene;
+  setTimeout(function(){ $("#rsMap").focus(); }, 60);
+}
+onP($("#rsReplay"), "click", function(){ play("click"); $("#results").classList.remove("show"); if(state._lastScene) startLevel(state._lastScene); });
+onP($("#rsMap"), "click", function(){ play("click"); $("#results").classList.remove("show"); backToMap(); });
+
+/* ===== ENGINE 1: Fill the blanks ===== */
+function engineFillBlanks(scene){
+  var stage = $("#sceneStage");
+  var data = Q_LETTER;
+  // build passage with blank buttons
+  var parts = data.passage.split(/(\{\{\d+\}\})/);
+  var html = '<p class="obj">'+scene.obj+'</p><p class="tip">'+scene.tip+'</p>';
+  html += '<p class="passage">';
+  parts.forEach(function(p){
+    var m = p.match(/^\{\{(\d+)\}\}$/);
+    if(m){
+      var idx = +m[1];
+      html += '<button class="blank" type="button" data-b="'+idx+'" aria-label="Blank '+(idx+1)+', empty">______</button>';
+    } else {
+      html += p;
+    }
+  });
+  html += '</p><div class="bank" aria-label="Word bank">';
+  shuffle(data.bank).forEach(function(w){
+    html += '<button class="chip" type="button" data-w="'+w+'">'+w+'</button>';
+  });
+  html += '</div>';
+  stage.innerHTML = html;
+
+  var selBlank = null;            // index
+  var filled = data.blanks.map(function(){ return null; });
+  function blankEl(i){ return stage.querySelector('.blank[data-b="'+i+'"]'); }
+  function selectBlank(i){
+    if(filled[i]) return;
+    if(selBlank!=null){ var e0=blankEl(selBlank); if(e0) e0.classList.remove("sel"); }
+    selBlank = i; var e=blankEl(i); if(e){ e.classList.add("sel"); e.focus(); }
+  }
+  function tryWord(word, chip){
+    if(selBlank==null){ toast("Pick a blank first."); return; }
+    var i = selBlank;
+    var ans = data.blanks[i].answer;
+    var be = blankEl(i);
+    if(word===ans){
+      filled[i] = word;
+      if(be){ be.textContent = word; be.classList.remove("sel"); be.classList.add("filled"); be.setAttribute("aria-label","Blank "+(i+1)+": "+word); }
+      if(chip) chip.classList.add("used");
+      addCorrect(100 + state.streak*10);
+      selBlank = null;
+      // auto-advance to next empty blank
+      var next = filled.indexOf(null);
+      if(next!==-1){ setTimeout(function(){ if(state.screen==="scene") selectBlank(next); }, 220); }
+      else { // all filled
+        setTimeout(function(){ if(state.screen==="scene") finishLevel(scene); }, 450);
+      }
+    } else {
+      if(be){ be.classList.add("shake"); setTimeout(function(){ be.classList.remove("shake"); }, 420); }
+      if(chip){ chip.classList.add("shake"); setTimeout(function(){ chip.classList.remove("shake"); }, 420); }
+      addMistake(40, be? (be.getBoundingClientRect().left+30):null, be?(be.getBoundingClientRect().top):null);
+      toast("“"+word+"” bounces back.");
+      selBlank = null; if(be) be.classList.remove("sel");
+    }
+  }
+  on(stage, "click", function(e){
+    var b = e.target.closest(".blank"); var c = e.target.closest(".chip");
+    if(b){ play("flip"); selectBlank(+b.getAttribute("data-b")); return; }
+    if(c){ play("click"); tryWord(c.getAttribute("data-w"), c); return; }
+  });
+  on(stage, "keydown", function(e){
+    if(e.key!=="Enter" && e.key!==" ") return;
+    var b = e.target.closest(".blank"); var c = e.target.closest(".chip");
+    if(b){ e.preventDefault(); play("flip"); selectBlank(+b.getAttribute("data-b")); }
+    else if(c){ e.preventDefault(); tryWord(c.getAttribute("data-w"), c); }
+  });
+  setCleanup(function(){ /* listeners cleared via clearBound */ });
+}
+
+/* ===== ENGINE 2: Multiple choice ===== */
+function engineMultipleChoice(scene){
+  var stage = $("#sceneStage");
+  var qs = Q_GRAMMAR; var qi = 0;
+  function render(){
+    var q = qs[qi];
+    var opts = shuffle(q.options.slice());
+    var html = '<p class="obj">'+scene.obj+'</p><p class="tip">'+scene.tip+'</p>';
+    html += '<div class="q-card"><p class="q-text">'+q.q+'</p><div class="opts">';
+    opts.forEach(function(o){
+      html += '<button class="opt" type="button" data-o="'+o+'">'+o+'</button>';
+    });
+    html += '</div><div class="reaction" id="mcReact"><div class="who" id="mcWho"></div><div class="say" id="mcSay"></div></div>';
+    html += '<div class="q-nav"><button class="btn btn-primary" id="mcNext" type="button" hidden>'+(qi===qs.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div></div>';
+    stage.innerHTML = html;
+    var answered = false;
+    on(stage, "click", function(e){
+      var o = e.target.closest(".opt"); if(!o || answered) return;
+      answered = true; ensureAudio();
+      var chosen = o.getAttribute("data-o");
+      var correct = chosen===q.answer;
+      stage.querySelectorAll(".opt").forEach(function(b){ b.disabled = true; if(b.getAttribute("data-o")===q.answer) b.classList.add("correct"); });
+      if(!correct){ o.classList.add("wrong"); o.classList.add("shake"); addMistake(40); }
+      else { addCorrect(100 + state.streak*15); }
+      $("#mcWho").textContent = q.reaction.char + ":";
+      $("#mcSay").textContent = q.reaction.text;
+      $("#mcReact").classList.add("show");
+      $("#mcNext").hidden = false;
+      setTimeout(function(){ $("#mcNext").focus(); }, 80);
+    });
+    on($("#mcNext"), "click", function(){
+      play("click");
+      if(qi===qs.length-1){ finishLevel(scene); }
+      else { qi++; clearBound(); render(); }
+    });
+  }
+  render();
+  setCleanup(function(){});
+}
+
+/* ===== ENGINE 3: Real or Delusion (true/false) ===== */
+function engineTrueFalse(scene){
+  var stage = $("#sceneStage");
+  var qs = Q_BEACH; var qi = 0;
+  var timerId = null, timeLeft = 0, answered = false;
+  var DUR = 600; // seconds per card (ten minutes)
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+  function startTimer(){
+    stopTimer();
+    timeLeft = DUR; answered = false;
+    var bar = $("#tfBar"), fill = $("#tfFill");
+    if(bar) bar.classList.remove("warn");
+    if(fill) fill.style.width = "100%";
+    timerId = setInterval(function(){
+      timeLeft -= 0.1;
+      var pct = clamp(timeLeft/DUR,0,1)*100;
+      if(fill) fill.style.width = pct+"%";
+      if(timeLeft <= 60){ if(bar) bar.classList.add("warn"); if(Math.round(timeLeft*10)%10===0) play("tick"); }
+      if(timeLeft<=0){ stopTimer(); timeoutCard(); }
+    }, 100);
+    tAdd(timerId);
+  }
+  function timeoutCard(){
+    if(answered) return; answered = true;
+    stopTimer();
+    stage.querySelectorAll(".tf-btn").forEach(function(b){ b.disabled=true; });
+    addMistake(40); play("wrong");
+    $("#tfExplain").innerHTML = "<b>Time's up.</b> "+qs[qi].explain;
+    $("#tfExplain").classList.add("show");
+    $("#tfNext").hidden = false; $("#tfNext").textContent = (qi===qs.length-1?"SEE RESULTS":"NEXT ▶");
+    setTimeout(function(){ $("#tfNext").focus(); }, 80);
+  }
+  function render(){
+    var q = qs[qi];
+    var html = '<p class="obj">'+scene.obj+'</p><p class="tip">'+scene.tip+'</p>';
+    html += '<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="streak-chip" id="tfStreak">STREAK '+state.streak+'</span><span class="mono muted">CARD '+(qi+1)+'/'+qs.length+'</span></div>';
+    html += '<div class="tf-card"><p class="tf-stmt">'+q.text+'</p>';
+    html += '<div class="tf-bar" id="tfBar"><div class="fill" id="tfFill"></div></div>';
+    html += '<div class="tf-btns"><button class="tf-btn tf-real" type="button" data-v="real">REAL</button><button class="tf-btn tf-del" type="button" data-v="delusion">DELUSION</button></div>';
+    html += '<div class="tf-explain" id="tfExplain"></div>';
+    html += '<div class="q-nav"><button class="btn btn-primary" id="tfNext" type="button" hidden>'+(qi===qs.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div></div>';
+    stage.innerHTML = html;
+    startTimer();
+    var realBtn = stage.querySelector('.tf-real'), delBtn = stage.querySelector('.tf-del');
+    function answer(v){
+      if(answered) return; answered = true; stopTimer();
+      var ok = (v==="real") === q.real;
+      realBtn.disabled = true; delBtn.disabled = true;
+      if(ok){ (q.real?realBtn:delBtn).classList.add("correct"); var pts = 100 * clamp(state.streak+1,1,5); addCorrect(pts); }
+      else { (q.real?realBtn:delBtn).classList.add("correct"); (q.real?delBtn:realBtn).classList.add("wrong","shake"); addMistake(40); }
+      $("#tfExplain").innerHTML = (ok?"<b>Correct.</b> ":"<b>Not quite.</b> ")+q.explain;
+      $("#tfExplain").classList.add("show");
+      $("#tfNext").hidden = false; $("#tfNext").textContent = (qi===qs.length-1?"SEE RESULTS":"NEXT ▶");
+      $("#tfStreak").textContent = "STREAK "+state.streak;
+      setTimeout(function(){ $("#tfNext").focus(); }, 80);
+    }
+    on(realBtn, "click", function(){ play("click"); answer("real"); });
+    on(delBtn, "click", function(){ play("click"); answer("delusion"); });
+    on(stage, "keydown", function(e){
+      if(e.key==="ArrowLeft"){ e.preventDefault(); realBtn.focus(); }
+      else if(e.key==="ArrowRight"){ e.preventDefault(); delBtn.focus(); }
+      else if(e.key==="Enter"){ var el=document.activeElement; if(el===realBtn||el===delBtn){ e.preventDefault(); answer(el===realBtn?"real":"delusion"); } else if($("#tfNext") && !$("#tfNext").hidden){ e.preventDefault(); $("#tfNext").click(); } }
+    });
+    // delegated NEXT / SEE-RESULTS button — bound inside render() so it is
+    // re-attached every card and survives the clearBound() on advance.
+    on(stage, "click", function(e){ if(e.target.closest("#tfNext")){ nextHandler(); } });
+  }
+  var nextHandler = function(){
+    play("click");
+    if(qi===qs.length-1){ finishLevel(scene); }
+    else { stopTimer(); qi++; clearBound(); render(); }
+  };
+  render();
+  setCleanup(function(){ stopTimer(); });
+}
+
+/* ===== ENGINE 4: Match the meaning ===== */
+function engineMatch(scene){
+  var stage = $("#sceneStage");
+  var pairs = Q_FAMILY.slice();
+  var matched = 0, attempts = 0;
+  var selWord = null;            // word text
+  function render(){
+    var words = shuffle(pairs.map(function(p){ return p.word; }));
+    var means = shuffle(pairs.map(function(p){ return p.meaning; }));
+    var html = '<p class="obj">'+scene.obj+'</p><p class="tip">'+scene.tip+'</p>';
+    html += '<div class="match-ex"><b>EXAMPLE</b> · WORD <b>boasts</b> → MEANING <b>proudly has</b></div>';
+    html += '<div class="match-meta">PAIRS <b id="mPairs">0/6</b> · ATTEMPTS <b id="mAtt">0</b></div>';
+    html += '<div class="match-cols"><div class="col-w">';
+    words.forEach(function(w){ html += '<button class="m-item m-word" type="button" data-w="'+w+'">'+w+'</button>'; });
+    html += '</div><div class="col-m">';
+    means.forEach(function(m){ html += '<button class="m-item m-mean" type="button" data-m="'+m+'">'+m+'</button>'; });
+    html += '</div></div>';
+    stage.innerHTML = html;
+  }
+  render();
+  function updateMeta(){ $("#mPairs").textContent = matched+"/6"; $("#mAtt").textContent = attempts; }
+  on(stage, "click", function(e){
+    var wEl = e.target.closest(".m-word"); var mEl = e.target.closest(".m-mean");
+    if(wEl){
+      if(wEl.classList.contains("matched")) return;
+      play("flip");
+      if(selWord!=null){ var prev = stage.querySelector('.m-word.sel'); if(prev) prev.classList.remove("sel"); }
+      selWord = wEl.getAttribute("data-w"); wEl.classList.add("sel");
+      return;
+    }
+    if(mEl){
+      if(mEl.classList.contains("matched")) return;
+      if(selWord==null){ toast("Pick a word on the left first."); return; }
+      attempts++;
+      var pair = pairs.filter(function(p){ return p.word===selWord; })[0];
+      var chosenMean = mEl.getAttribute("data-m");
+      if(pair && pair.meaning===chosenMean){
+        // lock both
+        var wBtn = stage.querySelector('.m-word[data-w="'+selWord+'"]');
+        wBtn.classList.remove("sel"); wBtn.classList.add("matched"); wBtn.disabled = true;
+        mEl.classList.add("matched"); mEl.disabled = true;
+        matched++; addCorrect(100 + state.streak*12);
+        play("match");
+        if(matched===6){ updateMeta(); setTimeout(function(){ if(state.screen==="scene") finishLevel(scene); }, 450); }
+      } else {
+        var wBtn2 = stage.querySelector('.m-word[data-w="'+selWord+'"]');
+        if(wBtn2){ wBtn2.classList.add("shake"); setTimeout(function(){ wBtn2.classList.remove("shake"); },420); }
+        mEl.classList.add("shake"); setTimeout(function(){ mEl.classList.remove("shake"); },420);
+        if(wBtn2) wBtn2.classList.remove("sel");
+        addMistake(35);
+      }
+      selWord = null; updateMeta();
+    }
+  });
+  on(stage, "keydown", function(e){
+    if(e.key!=="Enter" && e.key!==" ") return;
+    var wEl = e.target.closest(".m-word"); var mEl = e.target.closest(".m-mean");
+    if(wEl || mEl){ e.preventDefault(); e.target.click(); }
+  });
+  setCleanup(function(){});
+}
+
+/* ===== ENGINE 5: Timed bonus ===== */
+function engineTimedBonus(scene){
+  var stage = $("#sceneStage");
+  var qs = shuffle(Q_REWIND.slice()); var qi = 0;
+  var DUR = 750; // whole round
+  var timerId = null, timeLeft = DUR, rafDone = false;
+  function render(){
+    var q = qs[qi];
+    var opts = shuffle(q.options.slice());
+    var html = '<p class="obj">'+scene.obj+'</p><p class="tip">'+scene.tip+'</p>';
+    html += '<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="streak-chip" id="bwMult">×1 MULTIPLIER</span><span class="mono muted" id="bwLeft">'+(qs.length-qi)+' LEFT</span></div>';
+    html += '<div class="tf-bar" id="bwBar"><div class="fill" id="bwFill" style="background:linear-gradient(90deg,#7A5CB0,#E8B43C)"></div></div>';
+    html += '<div class="q-card"><p class="q-text">'+q.q+'</p><div class="opts">';
+    opts.forEach(function(o){ html += '<button class="opt" type="button" data-o="'+o+'">'+o+'</button>'; });
+    html += '</div></div>';
+    stage.innerHTML = html;
+    var answered = false;
+    on(stage, "click", function(e){
+      var o = e.target.closest(".opt"); if(!o || answered) return;
+      answered = true;
+      var chosen = o.getAttribute("data-o");
+      var ok = chosen===q.answer;
+      stage.querySelectorAll(".opt").forEach(function(b){ b.disabled=true; if(b.getAttribute("data-o")===q.answer) b.classList.add("correct"); });
+      if(ok){ var mult = clamp(1+Math.floor(state.streak/2),1,5); addCorrect(80*mult); }
+      else { o.classList.add("wrong","shake"); addMistake(30); }
+      $("#bwMult").textContent = "×"+clamp(1+Math.floor(state.streak/2),1,5)+" MULTIPLIER";
+      var adv = tAdd(setTimeout(function(){
+        if(state.screen!=="scene") return;
+        if(qi===qs.length-1){ finishLevel(scene); }
+        else { qi++; clearBound(); render(); }
+      }, 1100));
+    });
+  }
+  function startTimer(){
+    var bar = $("#bwBar"), fill = $("#bwFill");
+    timerId = setInterval(function(){
+      timeLeft -= 0.1;
+      var pct = clamp(timeLeft/DUR,0,1)*100;
+      if(fill) fill.style.width = pct+"%";
+      if(timeLeft <= 75){ if(bar) bar.classList.add("warn"); if(Math.round(timeLeft*10)%10===0) play("tick"); }
+      if(timeLeft<=0){ stopTimer(); if(state.screen==="scene") finishLevel(scene); }
+    }, 100);
+    tAdd(timerId);
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+  render();
+  startTimer();
+  setCleanup(function(){ stopTimer(); });
+}
+
+/* ===== finale ===== */
+function renderFinale(){
+  var ts = totalScore(), tst = totalStars();
+  $("#finTotalScore").textContent = String(ts);
+  $("#finTotalStars").textContent = String(tst);
+  $("#finLevels").textContent = SCENES.filter(function(s){ return levelBest(s.id).completed; }).length + "/5";
+  var rank;
+  if(ts>=6000) rank="CENTRAL PERK LEGEND";
+  else if(ts>=4500) rank="APARTMENT RESIDENT";
+  else if(ts>=3000) rank="COFFEE REGULAR";
+  else if(ts>=1500) rank="FIRST DATE";
+  else rank="JUST WALKED IN";
+  $("#finaleRank").textContent = rank;
+  var rows = "<tr><th>REEL</th><th>TITLE</th><th>STARS</th><th>BEST</th></tr>";
+  SCENES.forEach(function(s){
+    var b = levelBest(s.id);
+    var st = ""; for(var i=0;i<3;i++){ st += '<span class="'+(i<b.bestStars?"":"muted")+'">★</span>'; }
+    rows += "<tr><td class='num'>"+String(s.num).padStart(2,"0")+"</td><td>"+s.title+"</td><td>"+st+"</td><td class='num'>"+b.bestScore+"</td></tr>";
+  });
+  $("#finTable").innerHTML = rows;
+}
+onP($("#finalBtn"), "click", function(){ play("fanfare"); renderFinale(); showScreen("finale"); setTimeout(function(){ spawnConfetti(window.innerWidth/2, 120, 120); }, 250); });
+onP($("#rewindBtn"), "click", function(){
+  resetProgress(); play("flip"); renderFinale(); renderMap(); updateHUD();
+  toast("Tape rewound. All scores cleared.");
+  showScreen("map");
+});
+
+/* ===== img fallback (delegated, no broken icons) ===== */
+document.addEventListener("error", function(e){
+  var t = e.target;
+  if(!t || t.tagName!=="IMG" || t.dataset.fb) return;
+  var src = t.getAttribute("src") || "(unknown)";
+  t.dataset.fb = "1";
+  var initial = "S"; var col = "#2E7D7B";
+  var m = src.match(/slide-(\d+)/); if(m){ initial = "S"+m[1]; }
+  var cm = src.match(/char-(\d+)/); if(cm){ initial = "C"+cm[1]; col = "#7A5CB0"; }
+  var svg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='225'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='"+encodeURIComponent(col)+"'/><stop offset='1' stop-color='%23221C2E'/></linearGradient></defs><rect width='100%' height='100%' fill='url(%23g)'/><text x='50%' y='50%' fill='white' font-family='monospace' font-size='48' text-anchor='middle' dy='.35em'>"+encodeURIComponent(initial)+"</text></svg>";
+  t.src = svg;
+  try{ console.warn("missing asset: "+src); }catch(_){}
+}, true);
+
+/* ===== global key handlers ===== */
+document.addEventListener("keydown", function(e){
+  if(e.key==="Escape"){
+    if($("#briefing").classList.contains("show")){ closeBriefing(); return; }
+    if($("#results").classList.contains("show")){ $("#results").classList.remove("show"); backToMap(); return; }
+    if(state.screen==="scene"){ backToMap(); return; }
+  }
+});
+window.addEventListener("resize", function(){ if(confettiCanvas) confResize(); });
+
+/* ===== init ===== */
+updateHUD();
+renderMap();
+renderSound();
+refreshIcons();
+})();
+</script>
+
+<!--
+  LOCAL ASSETS — these files must sit in the SAME folder as this HTML:
+  - slide-001.jpg  (intro title)
+  - slide-004.jpg  (reel 1: The 18-Page Letter)
+  - slide-006.jpg  (reel 2: Grammar Storm)
+  - slide-008.jpg  (reel 3: Beach or Bust)
+  - slide-010.jpg  (reel 4: Family Ties)
+  - slide-012.jpg  (reel 5: Tape Rewind)
+  - slide-016.jpg  (finale: Great Job)
+  All referenced with bare relative paths. Missing images auto-fallback to an
+  inline SVG placeholder and log console.warn("missing asset: <filename>").
+-->
+
+<!--
+  THINGS THAT CAN BE IMPROVED (developer notes)
+  - Second episode: reuse the shell for "The One Where Everybody Finds Out" or
+    "The One With The Rumor" — same five-mechanic scaffold, new SCENES + Q sets.
+  - Additional mechanics: a dictation round (type the phrase from audio via
+    SpeechSynthesis), a "rewind the tape" ordering puzzle (put story beats in
+    sequence), and a two-player versus mode on the timed bonus.
+  - Localization: move all strings into a LANG dictionary keyed by locale so the
+    game can ship in Spanish/French/Portuguese without touching logic.
+  - Difficulty: add Easy/Hard toggles (Hard = shorter timers, more distractors,
+    no NEXT pause in Real-or-Delusion).
+  - Analytics: per-question miss tracking in localStorage to surface a
+    "weakest phrases" review reel.
+  - Accessibility: add a high-contrast theme and full screen-reader live-region
+    narration for the timer bar and confetti events.
+-->
+</body>
+</html>
