@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Autumn — Vocab Arcade</title>
+<style>
+/* ===== THEME & TOKENS ===== */
+:root {
+  --bg: #181412;
+  --bg-elev: #231d19;
+  --bg-card: #2b231e;
+  --ink: #f5ede2;
+  --ink-muted: #b9a998;
+  --accent-1: #e07a38; /* Autumn amber */
+  --accent-2: #4ea89e; /* Vintage teal */
+  --accent-gold: #eab349;
+  --success: #45b378;
+  --error: #e05347;
+  --border: rgba(245, 237, 226, 0.16);
+  --shadow-hard: 0 5px 0 rgba(10, 8, 7, 0.85);
+  --shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --radius-lg: 16px;
+  --radius-md: 11px;
+  --radius-sm: 7px;
+  --font-display: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Warm autumn dusk backdrop + subtle scanline & grain feel */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 15% 12%, rgba(224, 122, 56, 0.16), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(78, 168, 158, 0.13), transparent 48%),
+    radial-gradient(circle at 50% 95%, rgba(234, 179, 73, 0.1), transparent 55%),
+    linear-gradient(180deg, #191412 0%, #14100e 100%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, 0.09) 3px,
+    rgba(0, 0, 0, 0.09) 4px
+  );
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ===== PRELOADER ===== */
+#preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: #14100e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+}
+
+#preloader.leaving {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  border: 1px solid rgba(234, 179, 73, 0.35);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(234, 179, 73, 0.08);
+}
+
+.loader-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  margin: 0;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.loader-bar-wrap {
+  width: min(340px, 84vw);
+  height: 10px;
+  background: var(--bg-elev);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.loader-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-gold));
+  transition: width 0.25s ease;
+}
+
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 28px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--accent-1);
+  color: #16100c;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hard);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.play-btn:hover:not(:disabled) {
+  background: #eb8947;
+  transform: translateY(-2px);
+}
+
+.play-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(10, 8, 7, 0.85);
+}
+
+/* ===== FIXED HEADER CONSOLE ===== */
+.hud-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 800;
+  height: 64px;
+  background: rgba(24, 20, 18, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 clamp(12px, 3vw, 28px);
+}
+
+.brand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #15100d;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.brand-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.hud-center {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.progress-cells {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prog-cell {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(245, 237, 226, 0.35);
+  background: transparent;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.prog-cell.done {
+  background: var(--success);
+  border-color: var(--success);
+  transform: scale(1.06);
+}
+
+.score-pill {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  padding: 5px 11px;
+  border-radius: 999px;
+  color: var(--accent-gold);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.icon-btn:hover {
+  background: #332923;
+}
+
+.icon-btn:active {
+  transform: translateY(2px);
+}
+
+/* ===== SCREENS & TRANSITIONS ===== */
+main {
+  padding-top: 84px;
+  padding-bottom: 64px;
+  min-height: 100vh;
+}
+
+.screen {
+  display: none;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 32px);
+}
+
+.screen.active {
+  display: block;
+  animation: screenFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screenFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== INTRO SCREEN ===== */
+.intro-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: center;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(22px, 4vw, 40px);
+  box-shadow: var(--shadow-soft);
+}
+
+@media (max-width: 820px) {
+  .intro-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-2);
+  margin-bottom: 8px;
+}
+
+.intro-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.4vw, 3rem);
+  line-height: 1.12;
+  margin: 0 0 14px;
+}
+
+.intro-copy {
+  color: var(--ink-muted);
+  margin: 0 0 22px;
+  font-size: 1rem;
+}
+
+.intro-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: var(--radius-md);
+  background: var(--accent-1);
+  color: #16100c;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.92rem;
+  box-shadow: var(--shadow-hard);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #eb8947;
+  transform: translateY(-2px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(10, 8, 7, 0.85);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #382d26;
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.intro-visual {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  aspect-ratio: 4 / 3;
+  position: relative;
+}
+
+.intro-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.intro-notes {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .intro-notes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.note-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.note-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.note-card p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+/* ===== LEVEL MAP ===== */
+.map-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.map-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.5vw, 2.4rem);
+  margin: 4px 0 0;
+}
+
+.map-sub {
+  color: var(--ink-muted);
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+.reel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 20px;
+}
+
+.reel-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-hard);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.reel-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-1);
+}
+
+.reel-card:active {
+  transform: translateY(1px);
+}
+
+.reel-thumb-wrap {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #14100e;
+  overflow: hidden;
+}
+
+.reel-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reel-num-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(20, 16, 14, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--accent-gold);
+}
+
+.reel-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.reel-mechanic {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-2);
+}
+
+.reel-title {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  margin: 0;
+}
+
+.reel-char {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.reel-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.stars-display {
+  color: var(--accent-gold);
+  letter-spacing: 2px;
+}
+
+.best-score-label {
+  color: var(--ink-muted);
+}
+
+.finale-banner {
+  margin-top: 28px;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, rgba(224, 122, 56, 0.2), rgba(78, 168, 158, 0.2));
+  border: 1.5px solid var(--accent-gold);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* ===== SCENE / MINI-GAME STAGE ===== */
+.scene-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+}
+
+.scene-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scene-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(224, 122, 56, 0.18);
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.scene-heading {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.scene-layout {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .scene-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scene-sidebar {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scene-slide-box {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  aspect-ratio: 16 / 10;
+  background: #14100e;
+}
+
+.scene-slide-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scene-char-line {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-2);
+}
+
+.scene-flavor {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.scene-tip {
+  font-size: 0.83rem;
+  background: var(--bg-card);
+  border-left: 3px solid var(--accent-gold);
+  padding: 10px 12px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink);
+}
+
+.game-stage {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(18px, 3.2vw, 28px);
+  min-height: 360px;
+  position: relative;
+}
+
+.game-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.streak-pill {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+/* Mechanic 1: Fill in the blanks */
+.sentence-box {
+  font-size: 1.12rem;
+  line-height: 1.85;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.blank-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 124px;
+  padding: 2px 10px;
+  margin: 0 3px;
+  border-bottom: 2px dashed var(--accent-gold);
+  border-radius: 6px;
+  background: rgba(234, 179, 73, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--accent-gold);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.blank-slot.active-blank {
+  background: rgba(78, 168, 158, 0.22);
+  border: 2px solid var(--accent-2);
+  color: var(--ink);
+}
+
+.blank-slot.filled {
+  border-style: solid;
+  border-color: var(--success);
+  background: rgba(69, 179, 120, 0.16);
+  color: #a9f0c8;
+  cursor: default;
+}
+
+.word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.bank-word {
+  padding: 9px 15px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  box-shadow: 0 3px 0 rgba(10, 8, 7, 0.75);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.bank-word:hover:not(:disabled) {
+  border-color: var(--accent-1);
+  transform: translateY(-2px);
+}
+
+.bank-word.used {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* Mechanic 2: True/False / REAL-DELUSION + 600s timer */
+.timer-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent-gold));
+  transition: width 0.25s linear;
+}
+
+.timer-fill.danger {
+  background: var(--error);
+  animation: pulseFlash 0.65s infinite alternate;
+}
+
+@keyframes pulseFlash {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+.statement-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.statement-text {
+  font-size: 1.15rem;
+  margin: 8px 0 0;
+}
+
+.tf-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.choice-btn {
+  flex: 1 1 180px;
+  padding: 13px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 0 rgba(10, 8, 7, 0.8);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+  text-align: left;
+}
+
+.choice-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent-2);
+}
+
+.choice-btn.correct {
+  background: rgba(69, 179, 120, 0.2);
+  border-color: var(--success);
+  color: #b7f5d2;
+}
+
+.choice-btn.wrong {
+  background: rgba(224, 83, 71, 0.2);
+  border-color: var(--error);
+  color: #ffc2bc;
+}
+
+.explain-box {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: rgba(78, 168, 158, 0.12);
+  border: 1px solid rgba(78, 168, 158, 0.45);
+}
+
+.explain-box p {
+  margin: 0 0 14px;
+  color: var(--ink);
+}
+
+/* Mechanic 3: Multiple choice */
+.mc-options {
+  display: grid;
+  gap: 11px;
+  margin-top: 14px;
+}
+
+.char-reaction {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border-left: 4px solid var(--accent-1);
+  font-size: 0.95rem;
+}
+
+/* Mechanic 4: Match the Meaning */
+.match-example {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  background: var(--bg-card);
+  border: 1px dashed rgba(234, 179, 73, 0.45);
+  color: var(--accent-gold);
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+
+.match-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .match-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.match-col-title {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.match-item {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  text-align: left;
+  font-size: 0.92rem;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.match-item:hover:not(:disabled) {
+  border-color: var(--accent-1);
+  transform: translateX(2px);
+}
+
+.match-item.selected {
+  border-color: var(--accent-gold);
+  background: rgba(234, 179, 73, 0.16);
+}
+
+.match-item.matched {
+  background: rgba(69, 179, 120, 0.22);
+  border-color: var(--success);
+  color: #bef7d7;
+  cursor: default;
+}
+
+/* Shake animation */
+.shake {
+  animation: shakeX 0.36s ease;
+  border-color: var(--error) !important;
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+/* ===== FINALE SCREEN ===== */
+.finale-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(22px, 4vw, 36px);
+  box-shadow: var(--shadow-soft);
+}
+
+.rank-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(234, 179, 73, 0.16);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  margin-bottom: 12px;
+}
+
+.finale-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 18px 0 24px;
+}
+
+.stat-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  min-width: 150px;
+}
+
+.stat-box .label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.stat-box .val {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  margin-top: 2px;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+  font-size: 0.92rem;
+}
+
+.results-table th,
+.results-table td {
+  text-align: left;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.results-table th {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* ===== MODALS ===== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 8, 7, 0.78);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+  animation: screenFadeIn 0.2s ease both;
+}
+
+.modal-box {
+  width: min(520px, 100%);
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.modal-box h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+}
+
+.modal-box p {
+  margin: 0 0 14px;
+  color: var(--ink-muted);
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* ===== TOASTS, FLOATING POPS & CONFETTI ===== */
+.toast-container {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast-item {
+  background: var(--bg-card);
+  border: 1px solid var(--accent-gold);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  padding: 10px 15px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-hard);
+  animation: screenFadeIn 0.22s ease both;
+}
+
+.pop-float {
+  position: fixed;
+  z-index: 1150;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 1rem;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  animation: floatUpFade 0.85s ease-out forwards;
+}
+
+@keyframes floatUpFade {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(1.08); }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: -14px;
+  z-index: 1080;
+  pointer-events: none;
+  border-radius: 2px;
+  animation: confettiFall var(--dur, 1.8s) linear forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== PRELOADER ===== -->
+<div id="preloader" role="dialog" aria-label="Loading Digital Autumn Vocab Arcade">
+  <div class="loader-badge">Retro Vocab Console · v1.0</div>
+  <h1 class="loader-title">Digital Autumn</h1>
+  <div class="loader-bar-wrap" aria-hidden="true">
+    <div class="loader-bar-fill" id="loader-bar"></div>
+  </div>
+  <button type="button" class="play-btn" id="preloader-play-btn" aria-label="Play Digital Autumn">
+    <span>PLAY ▶</span>
+  </button>
+</div>
+
+<!-- ===== FIXED HEADER CONSOLE ===== -->
+<header class="hud-header" role="banner">
+  <button type="button" class="brand-btn" id="brand-home-btn" aria-label="Return to intro screen">
+    <span class="brand-mark" aria-hidden="true">DA</span>
+    <span class="brand-text">Digital Autumn</span>
+  </button>
+
+  <div class="hud-center">
+    <div class="progress-cells" id="hud-progress-cells" aria-label="Completed levels progress"></div>
+    <div class="score-pill" id="hud-score" aria-live="polite">0 PTS</div>
+  </div>
+
+  <div class="hud-actions">
+    <button type="button" class="icon-btn" id="hud-map-btn" aria-label="Open level map">
+      <span data-lucide="map"></span>
+      <span>Map</span>
+    </button>
+    <button type="button" class="icon-btn" id="hud-sound-btn" aria-label="Toggle sound effects" aria-pressed="false">
+      <span id="sound-icon-slot" data-lucide="volume-2"></span>
+      <span id="sound-label">SFX On</span>
+    </button>
+  </div>
+</header>
+
+<!-- ===== MAIN SCREENS ===== -->
+<main id="app-main">
+  <!-- SCREEN 1: INTRO -->
+  <section id="screen-intro" class="screen active" aria-labelledby="intro-heading">
+    <div class="intro-hero">
+      <div>
+        <div class="eyebrow">Autumn Transition & Virtual Worlds</div>
+        <h2 id="intro-heading" class="intro-title">From Analog Bridges to Ghost Sims</h2>
+        <p class="intro-copy">
+          Explore vocabulary and concepts from <em>Digital Autumn</em> across five playable reels—from career
+          transitions and AI content cycles to rendering engines, virtual glitches, and quiet human presence.
+          Jump into any reel in any order.
+        </p>
+        <div class="intro-cta-row">
+          <button type="button" class="btn-primary" id="intro-start-btn">
+            <span>Enter Level Map</span>
+            <span data-lucide="arrow-right"></span>
+          </button>
+          <button type="button" class="btn-secondary" id="intro-how-btn">
+            <span>Scoring & Controls</span>
+          </button>
+        </div>
+      </div>
+      <div class="intro-visual">
+        <img src="slide-001.jpg" alt="Digital Autumn title slide showing autumn park bench and leaves" loading="eager">
+      </div>
+    </div>
+
+    <div class="intro-notes">
+      <div class="note-card">
+        <h3>Free Reel Order</h3>
+        <p>All five levels are open right away. Play in any sequence and replay any reel to chase 3 stars.</p>
+      </div>
+      <div class="note-card">
+        <h3>Five Distinct Mechanics</h3>
+        <p>Fill in blanks, 600s real-or-delusion cards, three-choice prompts, meaning matching, and a 750s bonus round.</p>
+      </div>
+      <div class="note-card">
+        <h3>Keyboard Friendly</h3>
+        <p>Use arrow keys, Enter, and Escape smoothly across cards, modals, and screens.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: LEVEL MAP -->
+  <section id="screen-map" class="screen" aria-labelledby="map-heading">
+    <div class="map-header">
+      <div>
+        <div class="eyebrow">Select Any Reel</div>
+        <h2 id="map-heading" class="map-title">Autumn Archive Reels</h2>
+        <p class="map-sub">Finish all 5 reels in any order to unlock the Final evaluation.</p>
+      </div>
+      <button type="button" class="btn-secondary" id="map-back-intro-btn">
+        <span data-lucide="chevron-left"></span>
+        <span>Intro</span>
+      </button>
+    </div>
+
+    <div class="reel-grid" id="reel-grid" role="list"></div>
+
+    <div class="finale-banner" id="finale-banner" hidden>
+      <div>
+        <div class="eyebrow">All 5 Reels Completed</div>
+        <h3 style="margin:0;font-family:var(--font-display);font-size:1.35rem;">Final Synthesis Ready</h3>
+        <p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.92rem;">Review your total stars, rank, and level-by-level breakdown.</p>
+      </div>
+      <button type="button" class="btn-primary" id="open-finale-btn">
+        <span>Open Finale</span>
+        <span data-lucide="award"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: SCENE / MINI-GAME -->
+  <section id="screen-scene" class="screen" aria-labelledby="scene-heading">
+    <div class="scene-topbar">
+      <div class="scene-meta-left">
+        <span class="scene-badge" id="scene-badge">REEL 01</span>
+        <h2 id="scene-heading" class="scene-heading">Scene Title</h2>
+      </div>
+      <button type="button" class="btn-secondary" id="scene-back-map-btn">
+        <span data-lucide="grid"></span>
+        <span>Back to Map</span>
+      </button>
+    </div>
+
+    <div class="scene-layout">
+      <aside class="scene-sidebar" aria-label="Scene reference and briefing note">
+        <div class="scene-slide-box" id="scene-slide-box"></div>
+        <div class="scene-char-line" id="scene-char-line"></div>
+        <p class="scene-flavor" id="scene-flavor"></p>
+        <div class="scene-tip" id="scene-tip"></div>
+      </aside>
+
+      <div class="game-stage" id="game-stage" role="region" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: FINALE -->
+  <section id="screen-finale" class="screen" aria-labelledby="finale-heading">
+    <div class="finale-card">
+      <div class="rank-badge" id="finale-rank">Rank: Autumn Archivist</div>
+      <h2 id="finale-heading" class="intro-title" style="margin-bottom:6px;">Final Tape Summary</h2>
+      <p class="intro-copy" id="finale-summary-copy">Here is how your sessions stacked up across all five reels.</p>
+
+      <div class="finale-stats">
+        <div class="stat-box">
+          <div class="label">Total Score</div>
+          <div class="val" id="finale-total-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Total Stars</div>
+          <div class="val" id="finale-total-stars">0 / 15</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Reels Cleared</div>
+          <div class="val" id="finale-cleared-count">0 / 5</div>
+        </div>
+      </div>
+
+      <table class="results-table" aria-label="Results by level">
+        <thead>
+          <tr>
+            <th>Reel</th>
+            <th>Topic</th>
+            <th>Best Score</th>
+            <th>Stars</th>
+          </tr>
+        </thead>
+        <tbody id="finale-table-body"></tbody>
+      </table>
+
+      <div class="intro-cta-row">
+        <button type="button" class="btn-secondary" id="finale-map-btn">
+          <span data-lucide="map"></span>
+          <span>Back to Map</span>
+        </button>
+        <button type="button" class="btn-primary" id="rewind-tape-btn">
+          <span data-lucide="rotate-ccw"></span>
+          <span>Rewind the Tape</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== BRIEFING & RESULTS MODAL ===== -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box" id="modal-box">
+    <div class="eyebrow" id="modal-eyebrow">Briefing</div>
+    <h3 id="modal-title">Modal Title</h3>
+    <p id="modal-body">Modal description goes here.</p>
+    <div id="modal-extra"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== GAME DATA ===== */
+  const STORAGE_KEY = "digital_autumn_arcade_v1";
+
+  const SCENES = [
+    {
+      id: "reel-1",
+      num: "01",
+      title: "The Autumn of a Career",
+      char: "Narrator · Quiet Transition",
+      color: "#e07a38",
+      slide: "slide-003.jpg",
+      tag: "Fill in the Blanks",
+      obj: "Complete four sentences about career transitions and legacy hardware bridging into the cloud.",
+      tip: "Click a blank slot first, then pick a word from the bank. Returning a wrong word costs 15 points.",
+      flavor: "Four working days left until December 17th—while a $5 analog adapter still connects aging gear to the cloud."
+    },
+    {
+      id: "reel-2",
+      num: "02",
+      title: "The AI Content Cycle",
+      char: "Archivist · Rhythm & Friction",
+      color: "#4ea89e",
+      slide: "slide-004.jpg",
+      tag: "Real or Delusion (600s)",
+      obj: "Decide whether each statement about AI narratives and perfection fatigue is REAL or DELUSION.",
+      tip: "Use buttons or Left/Right arrows. Read the explanation—press NEXT or Enter to advance.",
+      flavor: "Smooth algorithmic pacing can feel uncanny when human friction and small mistakes disappear."
+    },
+    {
+      id: "reel-3",
+      num: "03",
+      title: "Image Generation & Engines",
+      char: "Curator · Firestorm vs. Aurora",
+      color: "#eab349",
+      slide: "slide-007.jpg",
+      tag: "Multiple Choice",
+      obj: "Pick the single best answer on rendering engines, prompt drift, and tool friction.",
+      tip: "Each question allows one attempt, followed by a character reaction.",
+      flavor: "Background green chairs stay steady while faces shift, and heavy shaders test system limits."
+    },
+    {
+      id: "reel-4",
+      num: "04",
+      title: "Virtual Markets & Glitches",
+      char: "Scout · Sims & Friction",
+      color: "#6ba3be",
+      slide: "slide-008.jpg",
+      tag: "Match the Meaning",
+      obj: "Pair six target terms from virtual worlds and friction with their clear meanings.",
+      tip: "Click a term on the left, then its meaning on the right. Locked green pairs stay in place.",
+      flavor: "From phantom object linking in sims to verification loops in real life, friction shapes every space."
+    },
+    {
+      id: "reel-5",
+      num: "05",
+      title: "Ghost Sims & Human Presence",
+      char: "Host · Bonus Synthesis",
+      color: "#c96a5b",
+      slide: "slide-011.jpg",
+      tag: "Timed Bonus (750s)",
+      obj: "Answer synthesis questions across all topics under a 750-second bonus clock.",
+      tip: "Build streaks for higher point multipliers. The timer flashes red in the final 60 seconds.",
+      flavor: "Empty chambers and flawless automation fade beside real scheduled classes and human connection."
+    }
+  ];
+
+  const FILL_BLANK_QUESTIONS = [
+    {
+      prompt: "With only four days until retirement, the quiet [1] contrasted sharply with canceled holiday gatherings.",
+      blanks: { "1": "milestone" },
+      bank: ["milestone", "delusion", "friction", "phantom"]
+    },
+    {
+      prompt: "A modest five-dollar [1] allowed older physical gear to link smoothly with a modern cloud workspace.",
+      blanks: { "1": "adapter" },
+      bank: ["adapter", "chamber", "obfuscation", "scarcity"]
+    },
+    {
+      prompt: "Long, over-polished clips can trigger [1] when viewers miss natural pauses and human hesitation.",
+      blanks: { "1": "fatigue" },
+      bank: ["fatigue", "reflection", "locality", "calibration"]
+    },
+    {
+      prompt: "True [1] appears when a tool helps people meet and talk rather than leaving them alone in an empty room.",
+      blanks: { "1": "connection" },
+      bank: ["connection", "collision", "latency", "archival"]
+    }
+  ];
+
+  const REAL_DELUSION_ITEMS = [
+    {
+      statement: "Highly polished, flawless AI videos can sometimes cause viewer fatigue due to a lack of human friction.",
+      answer: "REAL",
+      explain: "The slides highlight perfection fatigue: overly smooth rhythms can feel hollow without authentic human quirks."
+    },
+    {
+      statement: "In the AI image workflow notes, background green chairs changed in every pass while faces stayed identical.",
+      answer: "DELUSION",
+      explain: "It is the opposite: background details like green chairs stayed consistent, while faces shifted across iterations."
+    },
+    {
+      statement: "Aurora offers vibrant 3D color and water/mirror reflections, though it can put heavy strain on hardware.",
+      answer: "REAL",
+      explain: "Aurora delivers rich reflections and vivid rendering at the cost of higher computer load and potential lag."
+    },
+    {
+      statement: "Real-world verification loops and hardware lockouts are mentioned as examples of modern friction.",
+      answer: "REAL",
+      explain: "The comparison contrasts virtual sim glitches with real-world friction like SIM swaps and ID/camera checks."
+    }
+  ];
+
+  const MC_QUESTIONS = [
+    {
+      q: "How is Firestorm characterized compared with Aurora in the rendering comparison?",
+      options: [
+        "A familiar legacy workhorse relying on older ambient occlusion",
+        "A text-only terminal with zero 3D lighting support",
+        "A browser plugin that removes all shadows automatically"
+      ],
+      correct: 0,
+      reaction: "Spot on — Firestorm is framed as a dependable, familiar workhorse using an older rendering path."
+    },
+    {
+      q: "What happens during the 'iteration glitch' described in the image generation workflow?",
+      options: [
+        "The screen turns grayscale after three prompts",
+        "The background stays consistent while a new face appears each time",
+        "The prompt automatically translates into Latin"
+      ],
+      correct: 1,
+      reaction: "Right read — keeping environmental details like green chairs while hallucinating new faces is the classic drift."
+    },
+    {
+      q: "Which localized produce pair appears in the virtual marketplace notes?",
+      options: [
+        "US 'Bell Peppers' vs. UK/German 'Paprika'",
+        "US 'Turnips' vs. Japanese 'Matcha'",
+        "US 'Fig' vs. Nordic 'Lingonberry'"
+      ],
+      correct: 0,
+      reaction: "Nice catch — cross-cultural naming differences like Bell Peppers vs. Paprika show how language shifts across spaces."
+    },
+    {
+      q: "What does the synthesis section emphasize as essential to technology?",
+      options: [
+        "Maximum file compression at any cost",
+        "Connecting people to human reality and presence",
+        "Replacing every live class with silent slides"
+      ],
+      correct: 1,
+      reaction: "Exactly — technology matters most when it supports genuine human connection and presence."
+    }
+  ];
+
+  const MATCH_PAIRS = [
+    { word: "phantom linking", meaning: "object loses solid collision so avatars pass through" },
+    { word: "ghost users", meaning: "idle avatars parked or left AFK without interaction" },
+    { word: "abandoned sim", meaning: "quiet virtual space left with outdated boards" },
+    { word: "active hub", meaning: "lively space such as a market event or dealership" },
+    { word: "uncanny rhythm", meaning: "unnaturally even pacing that feels slightly off" },
+    { word: "legacy bridge", meaning: "older hardware connecting to modern cloud tools" }
+  ];
+
+  const BONUS_QUESTIONS = [
+    {
+      q: "Which date marks the final official working day noted in 'The Autumn of a Career'?",
+      options: ["December 17th", "October 31st", "January 10th"],
+      correct: 0
+    },
+    {
+      q: "What are 'ghost users' in a virtual world ecosystem?",
+      options: [
+        "Avatars left idle or AFK inflating counts without interacting",
+        "Moderators who delete old chat logs every minute",
+        "Audio tracks recorded without background noise"
+      ],
+      correct: 0
+    },
+    {
+      q: "Why do scheduled classes with real people often beat empty simulations?",
+      options: [
+        "Live human presence creates real engagement and warmth",
+        "Simulations cannot display autumn colors",
+        "Live classes never require an internet connection"
+      ],
+      correct: 0
+    },
+    {
+      q: "What does 'phantom linking' cause in a virtual space?",
+      options: [
+        "Loss of collision detection so items or avatars phase through",
+        "Automatic export of a 3D model to PDF",
+        "Instant doubling of server bandwidth"
+      ],
+      correct: 0
+    },
+    {
+      q: "What makes human creators engaging even when AI output looks slick?",
+      options: [
+        "Small human mistakes, nuance, and lived perspective",
+        "Strict adherence to 120-minute monologues",
+        "Hiding all editing history"
+      ],
+      correct: 0
+    }
+  ];
+
+  /* ===== STATE & STORAGE ===== */
+  function createDefaultState() {
+    const levels = {};
+    SCENES.forEach(function (s) {
+      levels[s.id] = { completed: false, bestScore: 0, stars: 0 };
+    });
+    return {
+      screen: "intro",
+      activeSceneId: SCENES[0].id,
+      muted: false,
+      levels: levels
+    };
+  }
+
+  function loadState() {
+    const fallback = createDefaultState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return fallback;
+      const mergedLevels = {};
+      SCENES.forEach(function (s) {
+        const prev = parsed.levels && parsed.levels[s.id];
+        mergedLevels[s.id] = {
+          completed: Boolean(prev && prev.completed),
+          bestScore: Number(prev && prev.bestScore) || 0,
+          stars: clamp(Number(prev && prev.stars) || 0, 0, 3)
+        };
+      });
+      return {
+        screen: ["intro", "map", "scene", "finale"].includes(parsed.screen) ? parsed.screen : "intro",
+        activeSceneId: SCENES.some(function (s) { return s.id === parsed.activeSceneId; })
+          ? parsed.activeSceneId
+          : SCENES[0].id,
+        muted: Boolean(parsed.muted),
+        levels: mergedLevels
+      };
+    } catch (err) {
+      return fallback;
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      /* ignore storage errors in restricted/private mode */
+    }
+  }
+
+  let state = loadState();
+  let cleanupFn = null;
+  let audioCtx = null;
+  let lastFocusedEl = null;
+
+  /* ===== UTILITIES ===== */
+  function $(selector, root) {
+    return (root || document).querySelector(selector);
+  }
+
+  function $$(selector, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(selector));
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function setCleanup(fn) {
+    if (typeof cleanupFn === "function") {
+      try {
+        cleanupFn();
+      } catch (e) {
+        /* ignore cleanup error */
+      }
+    }
+    cleanupFn = typeof fn === "function" ? fn : null;
+  }
+
+  /* Lightweight offline SVG icon renderer for [data-lucide] slots */
+  const ICON_PATHS = {
+    map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line>',
+    "volume-2": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>',
+    "volume-x": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>',
+    "arrow-right": '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>',
+    "chevron-left": '<polyline points="15 18 9 12 15 6"></polyline>',
+    award: '<circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>',
+    grid: '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>',
+    "rotate-ccw": '<polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>'
+  };
+
+  function refreshIcons(root) {
+    const slots = $$("[data-lucide]", root);
+    slots.forEach(function (el) {
+      const name = el.getAttribute("data-lucide");
+      const inner = ICON_PATHS[name];
+      if (!inner) return;
+      el.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        inner +
+        "</svg>";
+    });
+  }
+
+  function toast(message) {
+    const container = $("#toast-container");
+    if (!container) return;
+    const item = document.createElement("div");
+    item.className = "toast-item";
+    item.textContent = message;
+    container.appendChild(item);
+    setTimeout(function () {
+      item.remove();
+    }, 2600);
+  }
+
+  function popFloat(text, x, y, isPositive) {
+    const el = document.createElement("div");
+    el.className = "pop-float";
+    el.textContent = text;
+    el.style.left = (x || window.innerWidth / 2) + "px";
+    el.style.top = (y || window.innerHeight / 2) + "px";
+    el.style.color = isPositive === false ? "var(--error)" : "var(--accent-gold)";
+    document.body.appendChild(el);
+    setTimeout(function () {
+      el.remove();
+    }, 880);
+  }
+
+  function spawnConfetti(count) {
+    const total = count || 28;
+    const colors = ["#e07a38", "#4ea89e", "#eab349", "#45b378", "#f5ede2"];
+    for (let i = 0; i < total; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.width = 7 + Math.random() * 7 + "px";
+      piece.style.height = 10 + Math.random() * 8 + "px";
+      piece.style.backgroundColor = colors[i % colors.length];
+      piece.style.setProperty("--dur", (1.3 + Math.random() * 1.1).toFixed(2) + "s");
+      document.body.appendChild(piece);
+      setTimeout(function () {
+        piece.remove();
+      }, 2600);
+    }
+  }
+
+  /* ===== IMAGE ASSET FALLBACK ===== */
+  function makePlaceholderDataUri(label, color) {
+    const letter = (label || "A").trim().charAt(0).toUpperCase() || "A";
+    const safeColor = color || "#e07a38";
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">' +
+      "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>" +
+      "<stop offset='0%' stop-color='#261f1b'/>" +
+      "<stop offset='100%' stop-color='" + safeColor + "'/>" +
+      "</linearGradient></defs>" +
+      "<rect width='640' height='400' fill='url(#g)'/>" +
+      "<circle cx='320' cy='180' r='68' fill='rgba(20,16,14,0.65)' stroke='rgba(245,237,226,0.4)' stroke-width='2'/>" +
+      "<text x='320' y='202' text-anchor='middle' font-family='Georgia,serif' font-size='56' fill='#f5ede2'>" +
+      letter +
+      "</text>" +
+      "<text x='320' y='290' text-anchor='middle' font-family='monospace' font-size='18' fill='rgba(245,237,226,0.85)'>" +
+      (label || "Scene") +
+      "</text></svg>";
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function attachAssetFallback(imgEl, fallbackLabel, accentColor) {
+    if (!imgEl) return;
+    const rawSrc = imgEl.getAttribute("src") || "";
+    imgEl.addEventListener("error", function onErr() {
+      imgEl.removeEventListener("error", onErr);
+      console.warn("missing asset: " + rawSrc);
+      imgEl.src = makePlaceholderDataUri(fallbackLabel, accentColor);
+    });
+  }
+
+  /* ===== WEB AUDIO SYNTHESIZER ===== */
+  function ensureAudio() {
+    if (state.muted) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  function tone(freq, dur, type, vol, when) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const start = Math.max(ctx.currentTime, when || ctx.currentTime);
+    const duration = dur || 0.14;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq || 440, start);
+    const peak = clamp(vol != null ? vol : 0.12, 0.005, 0.35);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(peak, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  function noiseBurst(dur, vol) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const duration = dur || 0.25;
+    const len = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1400;
+    const gain = ctx.createGain();
+    gain.gain.value = clamp(vol != null ? vol : 0.12, 0.01, 0.3);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+  }
+
+  const SFX = {
+    click: function () { tone(520, 0.06, "triangle", 0.09); },
+    flip: function () { tone(360, 0.08, "sine", 0.08); tone(540, 0.08, "sine", 0.08, (audioCtx ? audioCtx.currentTime : 0) + 0.05); },
+    correct: function () {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      tone(587.33, 0.11, "triangle", 0.13, now);
+      tone(880, 0.16, "triangle", 0.13, now + 0.08);
+    },
+    wrong: function () {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      tone(220, 0.16, "sawtooth", 0.1, now);
+      tone(165, 0.2, "sawtooth", 0.1, now + 0.11);
+    },
+    match: function () {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      tone(660, 0.1, "sine", 0.12, now);
+      tone(990, 0.14, "sine", 0.12, now + 0.07);
+    },
+    fanfare: function () {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (n, idx) {
+        tone(n, 0.18, "triangle", 0.13, now + idx * 0.1);
+      });
+    },
+    tick: function () { tone(820, 0.045, "square", 0.05); },
+    cheer: function () {
+      SFX.fanfare();
+      noiseBurst(0.32, 0.12);
+    }
+  };
+
+  /* ===== SCORING & STARS ===== */
+  function computeStars(mistakes) {
+    if (mistakes <= 0) return 3;
+    if (mistakes <= 2) return 2;
+    return 1;
+  }
+
+  function getTotalBestScore() {
+    return SCENES.reduce(function (sum, s) {
+      return sum + (state.levels[s.id] ? state.levels[s.id].bestScore : 0);
+    }, 0);
+  }
+
+  function getTotalStars() {
+    return SCENES.reduce(function (sum, s) {
+      return sum + (state.levels[s.id] ? state.levels[s.id].stars : 0);
+    }, 0);
+  }
+
+  function areAllLevelsComplete() {
+    return SCENES.every(function (s) {
+      return state.levels[s.id] && state.levels[s.id].completed;
+    });
+  }
+
+  function getRankTitle(totalScore) {
+    if (totalScore >= 900) return "Rank: Autumn Master Archivist";
+    if (totalScore >= 600) return "Rank: Sim Navigator";
+    if (totalScore >= 300) return "Rank: Tape Scout";
+    return "Rank: Curious Listener";
+  }
+
+  function recordLevelResult(sceneId, score, mistakes) {
+    const stars = computeStars(mistakes);
+    const prev = state.levels[sceneId] || { completed: false, bestScore: 0, stars: 0 };
+    const nextBest = Math.max(prev.bestScore, Math.max(0, score));
+    const nextStars = Math.max(prev.stars, stars);
+    state.levels[sceneId] = {
+      completed: true,
+      bestScore: nextBest,
+      stars: nextStars
+    };
+    saveState();
+    updateHUD();
+    renderMap();
+    return { score: Math.max(0, score), bestScore: nextBest, stars: stars, bestStars: nextStars, mistakes: mistakes };
+  }
+
+  /* ===== MODAL SYSTEM ===== */
+  function openModal(opts) {
+    const backdrop = $("#modal-backdrop");
+    const eyebrow = $("#modal-eyebrow");
+    const title = $("#modal-title");
+    const body = $("#modal-body");
+    const extra = $("#modal-extra");
+    const actions = $("#modal-actions");
+
+    lastFocusedEl = document.activeElement;
+    eyebrow.textContent = opts.eyebrow || "Notice";
+    title.textContent = opts.title || "";
+    body.textContent = opts.body || "";
+    extra.innerHTML = opts.extraHtml || "";
+    actions.innerHTML = "";
+
+    const btnFrag = document.createDocumentFragment();
+    (opts.buttons || []).forEach(function (b) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = b.primary ? "btn-primary" : "btn-secondary";
+      btn.textContent = b.label;
+      btn.addEventListener("click", function () {
+        closeModal();
+        if (typeof b.onClick === "function") b.onClick();
+      });
+      btnFrag.appendChild(btn);
+    });
+    actions.appendChild(btnFrag);
+
+    backdrop.classList.add("open");
+    const firstBtn = $("button", actions);
+    if (firstBtn) firstBtn.focus();
+  }
+
+  function closeModal() {
+    const backdrop = $("#modal-backdrop");
+    backdrop.classList.remove("open");
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
+  }
+
+  /* ===== NAVIGATION & RENDER ===== */
+  function showScreen(name) {
+    setCleanup(null);
+    state.screen = name;
+    saveState();
+    $$(".screen").forEach(function (sec) {
+      sec.classList.toggle("active", sec.id === "screen-" + name);
+    });
+    if (name === "map") {
+      renderMap();
+    } else if (name === "finale") {
+      renderFinale();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function updateHUD() {
+    const cellsWrap = $("#hud-progress-cells");
+    const scoreEl = $("#hud-score");
+    if (cellsWrap) {
+      const cellsHtml = SCENES.map(function (s, idx) {
+        const done = state.levels[s.id] && state.levels[s.id].completed;
+        return '<span class="prog-cell' + (done ? " done" : "") + '" title="Reel ' + (idx + 1) + (done ? " (Completed)" : "") + '"></span>';
+      }).join("");
+      cellsWrap.innerHTML = cellsHtml;
+    }
+    if (scoreEl) {
+      scoreEl.textContent = getTotalBestScore() + " PTS";
+    }
+  }
+
+  function renderSound() {
+    const btn = $("#hud-sound-btn");
+    const label = $("#sound-label");
+    const iconSlot = $("#sound-icon-slot");
+    if (!btn || !label) return;
+    btn.setAttribute("aria-pressed", state.muted ? "true" : "false");
+    label.textContent = state.muted ? "Muted" : "SFX On";
+    if (iconSlot) {
+      iconSlot.setAttribute("data-lucide", state.muted ? "volume-x" : "volume-2");
+      refreshIcons(btn);
+    }
+  }
+
+  function renderMap() {
+    const grid = $("#reel-grid");
+    const banner = $("#finale-banner");
+    if (!grid) return;
+
+    const cardsHtml = SCENES.map(function (scene) {
+      const prog = state.levels[scene.id] || { completed: false, bestScore: 0, stars: 0 };
+      const starText = prog.completed
+        ? "★".repeat(prog.stars) + "☆".repeat(Math.max(0, 3 - prog.stars))
+        : "Not played";
+      const bestText = prog.completed ? "Best: " + prog.bestScore : "Open";
+
+      return (
+        '<button type="button" class="reel-card" role="listitem" data-scene-id="' +
+        scene.id +
+        '" aria-label="Reel ' +
+        scene.num +
+        ": " +
+        scene.title +
+        '">' +
+        '<div class="reel-thumb-wrap">' +
+        '<img src="' +
+        scene.slide +
+        '" alt="' +
+        scene.title +
+        ' preview" loading="lazy">' +
+        '<span class="reel-num-tag">REEL ' +
+        scene.num +
+        "</span>" +
+        "</div>" +
+        '<div class="reel-body">' +
+        '<div class="reel-mechanic">' +
+        scene.tag +
+        "</div>" +
+        '<h3 class="reel-title">' +
+        scene.title +
+        "</h3>" +
+        '<div class="reel-char">' +
+        scene.char +
+        "</div>" +
+        '<div class="reel-footer">' +
+        '<span class="stars-display">' +
+        starText +
+        "</span>" +
+        '<span class="best-score-label">' +
+        bestText +
+        "</span>" +
+        "</div>" +
+        "</div>" +
+        "</button>"
+      );
+    }).join("");
+
+    grid.innerHTML = cardsHtml;
+
+    $$(".reel-card img", grid).forEach(function (img, i) {
+      const s = SCENES[i];
+      attachAssetFallback(img, s ? s.title : "Reel", s ? s.color : "#e07a38");
+    });
+
+    if (banner) {
+      banner.hidden = !areAllLevelsComplete();
+    }
+  }
+
+  function renderFinale() {
+    const totalScore = getTotalBestScore();
+    const totalStars = getTotalStars();
+    const clearedCount = SCENES.filter(function (s) {
+      return state.levels[s.id] && state.levels[s.id].completed;
+    }).length;
+
+    $("#finale-rank").textContent = getRankTitle(totalScore);
+    $("#finale-total-score").textContent = String(totalScore);
+    $("#finale-total-stars").textContent = totalStars + " / " + SCENES.length * 3;
+    $("#finale-cleared-count").textContent = clearedCount + " / " + SCENES.length;
+
+    const tbody = $("#finale-table-body");
+    if (tbody) {
+      const rowsHtml = SCENES.map(function (s) {
+        const p = state.levels[s.id] || { completed: false, bestScore: 0, stars: 0 };
+        const starsStr = p.completed ? "★".repeat(p.stars) + "☆".repeat(3 - p.stars) : "—";
+        return (
+          "<tr>" +
+          "<td>REEL " + s.num + "</td>" +
+          "<td>" + s.title + "</td>" +
+          "<td>" + p.bestScore + "</td>" +
+          '<td class="stars-display">' + starsStr + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+      tbody.innerHTML = rowsHtml;
+    }
+  }
+
+  function showLevelResultsModal(scene, result) {
+    SFX.cheer();
+    spawnConfetti(32);
+    const starsStr = "★".repeat(result.stars) + "☆".repeat(3 - result.stars);
+    openModal({
+      eyebrow: "Reel " + scene.num + " Complete",
+      title: scene.title,
+      body: "Session finished with " + result.mistakes + (result.mistakes === 1 ? " mistake." : " mistakes."),
+      extraHtml:
+        '<div style="font-family:var(--font-mono);background:var(--bg-card);padding:14px;border-radius:10px;border:1px solid var(--border);">' +
+        '<div>Stars Earned: <span style="color:var(--accent-gold)">' + starsStr + "</span> (Best: " + result.bestStars + "/3)</div>" +
+        '<div style="margin-top:6px;">Run Score: <strong>' + result.score + "</strong> · Best Score: <strong>" + result.bestScore + "</strong></div>" +
+        "</div>",
+      buttons: [
+        {
+          label: "Replay Reel",
+          primary: false,
+          onClick: function () {
+            startScene(scene.id, true);
+          }
+        },
+        {
+          label: areAllLevelsComplete() ? "Go to Finale" : "Back to Map",
+          primary: true,
+          onClick: function () {
+            showScreen(areAllLevelsComplete() ? "finale" : "map");
+          }
+        }
+      ]
+    });
+  }
+
+  /* ===== SCENE LAUNCHER & MINI-GAMES ===== */
+  function startScene(sceneId, skipBriefing) {
+    const scene = SCENES.find(function (s) { return s.id === sceneId; }) || SCENES[0];
+    state.activeSceneId = scene.id;
+    saveState();
+
+    $("#scene-badge").textContent = "REEL " + scene.num;
+    $("#scene-heading").textContent = scene.title;
+    $("#scene-char-line").textContent = scene.char;
+    $("#scene-flavor").textContent = scene.flavor;
+    $("#scene-tip").textContent = scene.tip;
+
+    const slideBox = $("#scene-slide-box");
+    slideBox.innerHTML = '<img src="' + scene.slide + '" alt="' + scene.title + ' illustration">';
+    const imgEl = $("img", slideBox);
+    attachAssetFallback(imgEl, scene.title, scene.color);
+
+    showScreen("scene");
+
+    const launchGame = function () {
+      if (scene.id === "reel-1") runFillBlanks(scene);
+      else if (scene.id === "reel-2") runRealOrDelusion(scene);
+      else if (scene.id === "reel-3") runMultipleChoice(scene);
+      else if (scene.id === "reel-4") runMatchMeaning(scene);
+      else runBonusRound(scene);
+    };
+
+    if (skipBriefing) {
+      launchGame();
+    } else {
+      openModal({
+        eyebrow: "Briefing · " + scene.tag,
+        title: scene.title,
+        body: scene.obj,
+        extraHtml: '<p style="font-size:0.88rem;color:var(--accent-gold);margin:0;">' + scene.tip + "</p>",
+        buttons: [
+          {
+            label: "Start Reel",
+            primary: true,
+            onClick: launchGame
+          }
+        ]
+      });
+    }
+  }
+
+  /* ----- MINI-GAME 1: FILL IN THE BLANKS ----- */
+  function runFillBlanks(scene) {
+    const stage = $("#game-stage");
+    const items = shuffle(FILL_BLANK_QUESTIONS);
+    let idx = 0;
+    let score = 0;
+    let streak = 0;
+    let mistakes = 0;
+    let activeSlot = 1;
+    let filledMap = {};
+    let bankWords = [];
+
+    function setupSentence() {
+      const q = items[idx];
+      filledMap = {};
+      activeSlot = 1;
+      bankWords = shuffle(q.bank);
+      render();
+    }
+
+    function render() {
+      const q = items[idx];
+      const parts = q.prompt.split("[1]");
+      const currentVal = filledMap["1"] || "";
+      const slotClass =
+        "blank-slot" +
+        (currentVal ? " filled" : "") +
+        (!currentVal && activeSlot === 1 ? " active-blank" : "");
+
+      const bankHtml = bankWords
+        .map(function (word, wIdx) {
+          const isUsed = currentVal === word;
+          return (
+            '<button type="button" class="bank-word' +
+            (isUsed ? " used" : "") +
+            '" data-word="' +
+            word +
+            '" data-widx="' +
+            wIdx +
+            '" ' +
+            (isUsed ? "disabled" : "") +
+            ">" +
+            word +
+            "</button>"
+          );
+        })
+        .join("");
+
+      stage.innerHTML =
+        '<div class="game-status-bar">' +
+        "<span>Sentence " + (idx + 1) + " / " + items.length + "</span>" +
+        '<span class="streak-pill">Streak ×' + (1 + Math.floor(streak / 2)) + "</span>" +
+        "<span>Score: " + score + "</span>" +
+        "</div>" +
+        '<div class="sentence-box">' +
+        parts[0] +
+        '<button type="button" class="' + slotClass + '" id="blank-1" aria-label="Blank slot 1">' +
+        (currentVal || "______") +
+        "</button>" +
+        (parts[1] || "") +
+        "</div>" +
+        '<div class="word-bank" id="word-bank">' + bankHtml + "</div>" +
+        '<div id="fb-feedback" style="min-height:28px;font-family:var(--font-mono);font-size:0.88rem;color:var(--ink-muted);">Click the blank slot, then choose a matching word.</div>';
+
+      const blankBtn = $("#blank-1", stage);
+      if (blankBtn) {
+        blankBtn.addEventListener("click", function () {
+          SFX.click();
+          activeSlot = 1;
+          render();
+        });
+      }
+
+      const bankEl = $("#word-bank", stage);
+      if (bankEl) {
+        bankEl.addEventListener("click", function (ev) {
+          const btn = ev.target.closest(".bank-word");
+          if (!btn || btn.disabled) return;
+          const chosen = btn.getAttribute("data-word");
+          const expected = q.blanks["1"];
+          const rect = btn.getBoundingClientRect();
+
+          if (chosen === expected) {
+            SFX.correct();
+            filledMap["1"] = chosen;
+            streak += 1;
+            const gained = 60 + streak * 15;
+            score += gained;
+            popFloat("+" + gained, rect.left + rect.width / 2, rect.top, true);
+            toast("Locked: " + chosen);
+            render();
+            setTimeout(function () {
+              if (idx + 1 < items.length) {
+                idx += 1;
+                setupSentence();
+              } else {
+                const res = recordLevelResult(scene.id, score, mistakes);
+                showLevelResultsModal(scene, res);
+              }
+            }, 620);
+          } else {
+            SFX.wrong();
+            mistakes += 1;
+            streak = 0;
+            score = Math.max(0, score - 15);
+            btn.classList.add("shake");
+            popFloat("-15", rect.left + rect.width / 2, rect.top, false);
+            const fb = $("#fb-feedback", stage);
+            if (fb) fb.textContent = "Not quite — '" + chosen + "' bounced back (-15 pts).";
+            updateHUD();
+            setTimeout(function () {
+              btn.classList.remove("shake");
+            }, 380);
+          }
+        });
+      }
+    }
+
+    setCleanup(function () {});
+    setupSentence();
+  }
+
+  /* ----- MINI-GAME 2: TRUE/FALSE (REAL / DELUSION) + 600s TIMER ----- */
+  function runRealOrDelusion(scene) {
+    const stage = $("#game-stage");
+    const cards = shuffle(REAL_DELUSION_ITEMS);
+    const TOTAL_TIME = 600;
+    let idx = 0;
+    let score = 0;
+    let streak = 0;
+    let mistakes = 0;
+    let timeLeft = TOTAL_TIME;
+    let answered = false;
+    let pickedChoice = null;
+    let timerId = null;
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startCardTimer() {
+      stopTimer();
+      timeLeft = TOTAL_TIME;
+      timerId = setInterval(function () {
+        if (answered) return;
+        timeLeft -= 1;
+        const fill = $("#tf-timer-fill", stage);
+        const label = $("#tf-timer-label", stage);
+        if (fill) {
+          const pct = clamp((timeLeft / TOTAL_TIME) * 100, 0, 100);
+          fill.style.width = pct + "%";
+          fill.classList.toggle("danger", timeLeft <= 60);
+        }
+        if (label) {
+          label.textContent = timeLeft + "s";
+        }
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleAnswer("TIMEOUT");
+        }
+      }, 1000);
+    }
+
+    function advanceNext() {
+      if (idx + 1 < cards.length) {
+        idx += 1;
+        answered = false;
+        pickedChoice = null;
+        render();
+        startCardTimer();
+      } else {
+        stopTimer();
+        const res = recordLevelResult(scene.id, score, mistakes);
+        showLevelResultsModal(scene, res);
+      }
+    }
+
+    function handleAnswer(choice) {
+      if (answered) return;
+      answered = true;
+      pickedChoice = choice;
+      stopTimer();
+
+      const item = cards[idx];
+      const isRight = choice === item.answer;
+      if (isRight) {
+        SFX.correct();
+        streak += 1;
+        const mult = 1 + Math.floor(streak / 2);
+        const gained = 65 * mult;
+        score += gained;
+        popFloat("+" + gained + (mult > 1 ? " (×" + mult + ")" : ""), window.innerWidth / 2, 180, true);
+      } else {
+        SFX.wrong();
+        mistakes += 1;
+        streak = 0;
+        score = Math.max(0, score - 15);
+        popFloat(choice === "TIMEOUT" ? "TIME UP" : "-15", window.innerWidth / 2, 180, false);
+      }
+      render();
+    }
+
+    function render() {
+      const item = cards[idx];
+      const mult = 1 + Math.floor(streak / 2);
+      const pct = clamp((timeLeft / TOTAL_TIME) * 100, 0, 100);
+      const isLast = idx === cards.length - 1;
+
+      const realCls =
+        "choice-btn" +
+        (answered && item.answer === "REAL" ? " correct" : "") +
+        (answered && pickedChoice === "REAL" && item.answer !== "REAL" ? " wrong shake" : "");
+      const delCls =
+        "choice-btn" +
+        (answered && item.answer === "DELUSION" ? " correct" : "") +
+        (answered && pickedChoice === "DELUSION" && item.answer !== "DELUSION" ? " wrong shake" : "");
+
+      stage.innerHTML =
+        '<div class="game-status-bar">' +
+        "<span>Card " + (idx + 1) + " / " + cards.length + "</span>" +
+        '<span class="streak-pill">Streak ×' + mult + "</span>" +
+        '<span id="tf-timer-label">' + timeLeft + "s</span>" +
+        "<span>Score: " + score + "</span>" +
+        "</div>" +
+        '<div class="timer-track" aria-hidden="true">' +
+        '<div class="timer-fill' + (timeLeft <= 60 ? " danger" : "") + '" id="tf-timer-fill" style="width:' + pct + '%"></div>' +
+        "</div>" +
+        '<div class="statement-card">' +
+        '<div class="eyebrow" style="margin-bottom:4px;">Evaluate Statement</div>' +
+        '<p class="statement-text">' + item.statement + "</p>" +
+        "</div>" +
+        '<div class="tf-buttons">' +
+        '<button type="button" class="' + realCls + '" id="btn-real" ' + (answered ? "disabled" : "") + ">REAL (←)</button>" +
+        '<button type="button" class="' + delCls + '" id="btn-delusion" ' + (answered ? "disabled" : "") + ">DELUSION (→)</button>" +
+        "</div>" +
+        (answered
+          ? '<div class="explain-box" id="tf-explain">' +
+            "<p><strong>" + (pickedChoice === item.answer ? "Accurate: " : "Note: ") + item.answer + "</strong> — " + item.explain + "</p>" +
+            '<button type="button" class="btn-primary" id="tf-next-btn">' +
+            (isLast ? "SEE RESULTS" : "NEXT (Enter)") +
+            "</button>" +
+            "</div>"
+          : "");
+
+      const realBtn = $("#btn-real", stage);
+      const delBtn = $("#btn-delusion", stage);
+      if (realBtn) realBtn.addEventListener("click", function () { handleAnswer("REAL"); });
+      if (delBtn) delBtn.addEventListener("click", function () { handleAnswer("DELUSION"); });
+
+      const nextBtn = $("#tf-next-btn", stage);
+      if (nextBtn) {
+        nextBtn.addEventListener("click", function () {
+          SFX.click();
+          advanceNext();
+        });
+      }
+    }
+
+    function onKeyDown(e) {
+      if (state.screen !== "scene" || state.activeSceneId !== scene.id) return;
+      if ($("#modal-backdrop") && $("#modal-backdrop").classList.contains("open")) return;
+      if (!answered) {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          handleAnswer("REAL");
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          handleAnswer("DELUSION");
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        SFX.click();
+        advanceNext();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    setCleanup(function () {
+      stopTimer();
+      document.removeEventListener("keydown", onKeyDown);
+    });
+
+    render();
+    startCardTimer();
+  }
+
+  /* ----- MINI-GAME 3: MULTIPLE CHOICE (3 OPTIONS, ONE ATTEMPT) ----- */
+  function runMultipleChoice(scene) {
+    const stage = $("#game-stage");
+    const qs = shuffle(MC_QUESTIONS);
+    let idx = 0;
+    let score = 0;
+    let streak = 0;
+    let mistakes = 0;
+    let locked = false;
+    let chosenIdx = -1;
+
+    function render() {
+      const q = qs[idx];
+      const optionsHtml = q.options
+        .map(function (opt, oIdx) {
+          let cls = "choice-btn";
+          if (locked) {
+            if (oIdx === q.correct) cls += " correct";
+            else if (oIdx === chosenIdx) cls += " wrong shake";
+          }
+          return (
+            '<button type="button" class="' +
+            cls +
+            '" data-oidx="' +
+            oIdx +
+            '" ' +
+            (locked ? "disabled" : "") +
+            ">" +
+            opt +
+            "</button>"
+          );
+        })
+        .join("");
+
+      stage.innerHTML =
+        '<div class="game-status-bar">' +
+        "<span>Question " + (idx + 1) + " / " + qs.length + "</span>" +
+        '<span class="streak-pill">Streak ×' + (1 + streak) + "</span>" +
+        "<span>Score: " + score + "</span>" +
+        "</div>" +
+        '<div class="statement-card">' +
+        '<p class="statement-text" style="margin:0;">' + q.q + "</p>" +
+        "</div>" +
+        '<div class="mc-options" id="mc-options">' + optionsHtml + "</div>" +
+        (locked
+          ? '<div class="char-reaction">' +
+            "<strong>" + scene.char + ":</strong> " + q.reaction +
+            '<div style="margin-top:12px;">' +
+            '<button type="button" class="btn-primary" id="mc-continue-btn">' +
+            (idx + 1 < qs.length ? "Next Question" : "Finish Reel") +
+            "</button>" +
+            "</div></div>"
+          : "");
+
+      const optsBox = $("#mc-options", stage);
+      if (optsBox && !locked) {
+        optsBox.addEventListener("click", function (ev) {
+          const btn = ev.target.closest(".choice-btn");
+          if (!btn || locked) return;
+          locked = true;
+          chosenIdx = Number(btn.getAttribute("data-oidx"));
+          const rect = btn.getBoundingClientRect();
+
+          if (chosenIdx === q.correct) {
+            SFX.correct();
+            streak += 1;
+            const pts = 70 + streak * 15;
+            score += pts;
+            popFloat("+" + pts, rect.left + rect.width / 2, rect.top, true);
+          } else {
+            SFX.wrong();
+            mistakes += 1;
+            streak = 0;
+            score = Math.max(0, score - 10);
+            popFloat("-10", rect.left + rect.width / 2, rect.top, false);
+          }
+          render();
+        });
+      }
+
+      const contBtn = $("#mc-continue-btn", stage);
+      if (contBtn) {
+        contBtn.addEventListener("click", function () {
+          SFX.click();
+          if (idx + 1 < qs.length) {
+            idx += 1;
+            locked = false;
+            chosenIdx = -1;
+            render();
+          } else {
+            const res = recordLevelResult(scene.id, score, mistakes);
+            showLevelResultsModal(scene, res);
+          }
+        });
+      }
+    }
+
+    setCleanup(function () {});
+    render();
+  }
+
+  /* ----- MINI-GAME 4: MATCH THE MEANING ----- */
+  function runMatchMeaning(scene) {
+    const stage = $("#game-stage");
+    const pairs = MATCH_PAIRS.slice(0, 6);
+    const leftWords = shuffle(pairs.map(function (p, i) { return { key: i, text: p.word }; }));
+    const rightMeanings = shuffle(pairs.map(function (p, i) { return { key: i, text: p.meaning }; }));
+
+    let selectedLeft = null;
+    let selectedRight = null;
+    let matchedKeys = {};
+    let attempts = 0;
+    let mistakes = 0;
+    let score = 0;
+    let wrongPair = null;
+
+    function render() {
+      const foundCount = Object.keys(matchedKeys).length;
+
+      const leftHtml = leftWords
+        .map(function (w) {
+          const isMatched = Boolean(matchedKeys[w.key]);
+          const isSel = selectedLeft === w.key && !isMatched;
+          const isBad = wrongPair && wrongPair.left === w.key;
+          return (
+            '<button type="button" class="match-item' +
+            (isMatched ? " matched" : "") +
+            (isSel ? " selected" : "") +
+            (isBad ? " shake" : "") +
+            '" data-side="left" data-key="' +
+            w.key +
+            '" ' +
+            (isMatched ? "disabled" : "") +
+            ">" +
+            w.text +
+            "</button>"
+          );
+        })
+        .join("");
+
+      const rightHtml = rightMeanings
+        .map(function (m) {
+          const isMatched = Boolean(matchedKeys[m.key]);
+          const isSel = selectedRight === m.key && !isMatched;
+          const isBad = wrongPair && wrongPair.right === m.key;
+          return (
+            '<button type="button" class="match-item' +
+            (isMatched ? " matched" : "") +
+            (isSel ? " selected" : "") +
+            (isBad ? " shake" : "") +
+            '" data-side="right" data-key="' +
+            m.key +
+            '" ' +
+            (isMatched ? "disabled" : "") +
+            ">" +
+            m.text +
+            "</button>"
+          );
+        })
+        .join("");
+
+      stage.innerHTML =
+        '<div class="game-status-bar">' +
+        "<span>Pairs: " + foundCount + " / " + pairs.length + "</span>" +
+        "<span>Attempts: " + attempts + "</span>" +
+        "<span>Score: " + score + "</span>" +
+        "</div>" +
+        '<div class="match-example">Example: WORD · boasts → MEANING · proudly has</div>' +
+        '<div class="match-cols" id="match-cols">' +
+        '<div><div class="match-col-title">Terms</div><div class="match-list">' + leftHtml + "</div></div>" +
+        '<div><div class="match-col-title">Meanings</div><div class="match-list">' + rightHtml + "</div></div>" +
+        "</div>";
+
+      const colsEl = $("#match-cols", stage);
+      if (colsEl) {
+        colsEl.addEventListener("click", function (ev) {
+          const btn = ev.target.closest(".match-item");
+          if (!btn || btn.disabled || wrongPair) return;
+          const side = btn.getAttribute("data-side");
+          const key = Number(btn.getAttribute("data-key"));
+          if (matchedKeys[key]) return;
+
+          SFX.click();
+          if (side === "left") {
+            selectedLeft = selectedLeft === key ? null : key;
+          } else {
+            selectedRight = selectedRight === key ? null : key;
+          }
+
+          if (selectedLeft !== null && selectedRight !== null) {
+            attempts += 1;
+            const lKey = selectedLeft;
+            const rKey = selectedRight;
+            selectedLeft = null;
+            selectedRight = null;
+
+            if (lKey === rKey) {
+              SFX.match();
+              matchedKeys[lKey] = true;
+              score += 55;
+              const rect = btn.getBoundingClientRect();
+              popFloat("+55", rect.left + rect.width / 2, rect.top, true);
+              render();
+              if (Object.keys(matchedKeys).length === pairs.length) {
+                setTimeout(function () {
+                  const res = recordLevelResult(scene.id, score, mistakes);
+                  showLevelResultsModal(scene, res);
+                }, 420);
+              }
+              return;
+            } else {
+              SFX.wrong();
+              mistakes += 1;
+              score = Math.max(0, score - 10);
+              wrongPair = { left: lKey, right: rKey };
+              render();
+              setTimeout(function () {
+                wrongPair = null;
+                render();
+              }, 380);
+              return;
+            }
+          }
+
+          render();
+        });
+      }
+    }
+
+    setCleanup(function () {});
+    render();
+  }
+
+  /* ----- MINI-GAME 5: TIMED BONUS ROUND (750s) ----- */
+  function runBonusRound(scene) {
+    const stage = $("#game-stage");
+    const qs = shuffle(BONUS_QUESTIONS);
+    const TOTAL_BONUS_TIME = 750;
+    let idx = 0;
+    let score = 0;
+    let streak = 0;
+    let mistakes = 0;
+    let timeLeft = TOTAL_BONUS_TIME;
+    let timerId = null;
+    let finished = false;
+
+    function finishBonus() {
+      if (finished) return;
+      finished = true;
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      const res = recordLevelResult(scene.id, score, mistakes);
+      showLevelResultsModal(scene, res);
+    }
+
+    timerId = setInterval(function () {
+      if (finished) return;
+      timeLeft -= 1;
+      const fill = $("#bonus-timer-fill", stage);
+      const label = $("#bonus-timer-label", stage);
+      if (fill) {
+        fill.style.width = clamp((timeLeft / TOTAL_BONUS_TIME) * 100, 0, 100) + "%";
+        fill.classList.toggle("danger", timeLeft <= 60);
+      }
+      if (label) {
+        label.textContent = timeLeft + "s";
+        if (timeLeft <= 60 && timeLeft > 0) SFX.tick();
+      }
+      if (timeLeft <= 0) {
+        finishBonus();
+      }
+    }, 1000);
+
+    function render() {
+      if (finished) return;
+      const q = qs[idx];
+      const mult = 1 + streak;
+
+      const optsHtml = q.options
+        .map(function (opt, oIdx) {
+          return (
+            '<button type="button" class="choice-btn" data-oidx="' +
+            oIdx +
+            '">' +
+            opt +
+            "</button>"
+          );
+        })
+        .join("");
+
+      stage.innerHTML =
+        '<div class="game-status-bar">' +
+        "<span>Bonus " + (idx + 1) + " / " + qs.length + "</span>" +
+        '<span class="streak-pill">Streak ×' + mult + "</span>" +
+        '<span id="bonus-timer-label" style="' + (timeLeft <= 60 ? "color:var(--error);font-weight:700;" : "") + '">' +
+        timeLeft +
+        "s</span>" +
+        "<span>Score: " + score + "</span>" +
+        "</div>" +
+        '<div class="timer-track" aria-hidden="true">' +
+        '<div class="timer-fill' + (timeLeft <= 60 ? " danger" : "") + '" id="bonus-timer-fill" style="width:' +
+        clamp((timeLeft / TOTAL_BONUS_TIME) * 100, 0, 100) +
+        '%"></div>' +
+        "</div>" +
+        '<div class="statement-card">' +
+        '<p class="statement-text" style="margin:0;">' + q.q + "</p>" +
+        "</div>" +
+        '<div class="mc-options" id="bonus-options">' + optsHtml + "</div>";
+
+      const optsBox = $("#bonus-options", stage);
+      if (optsBox) {
+        optsBox.addEventListener("click", function (ev) {
+          const btn = ev.target.closest(".choice-btn");
+          if (!btn || finished) return;
+          const picked = Number(btn.getAttribute("data-oidx"));
+          const rect = btn.getBoundingClientRect();
+
+          if (picked === q.correct) {
+            SFX.correct();
+            streak += 1;
+            const gained = 60 * (1 + streak);
+            score += gained;
+            popFloat("+" + gained, rect.left + rect.width / 2, rect.top, true);
+          } else {
+            SFX.wrong();
+            mistakes += 1;
+            streak = 0;
+            score = Math.max(0, score - 15);
+            btn.classList.add("shake");
+            popFloat("-15", rect.left + rect.width / 2, rect.top, false);
+          }
+
+          setTimeout(function () {
+            if (finished) return;
+            if (idx + 1 < qs.length) {
+              idx += 1;
+              render();
+            } else {
+              finishBonus();
+            }
+          }, 360);
+        });
+      }
+    }
+
+    setCleanup(function () {
+      finished = true;
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    });
+
+    render();
+  }
+
+  /* ===== EVENT WIRING & INITIALIZATION ===== */
+  function bindGlobalEvents() {
+    const playBtn = $("#preloader-play-btn");
+    const preloader = $("#preloader");
+    if (playBtn && preloader) {
+      playBtn.addEventListener("click", function () {
+        ensureAudio();
+        SFX.flip();
+        preloader.classList.add("leaving");
+        setTimeout(function () {
+          preloader.style.display = "none";
+        }, 700);
+      });
+    }
+
+    const brandBtn = $("#brand-home-btn");
+    if (brandBtn) {
+      brandBtn.addEventListener("click", function () {
+        SFX.click();
+        showScreen("intro");
+      });
+    }
+
+    const mapBtn = $("#hud-map-btn");
+    if (mapBtn) {
+      mapBtn.addEventListener("click", function () {
+        SFX.click();
+        showScreen("map");
+      });
+    }
+
+    const soundBtn = $("#hud-sound-btn");
+    if (soundBtn) {
+      soundBtn.addEventListener("click", function () {
+        state.muted = !state.muted;
+        saveState();
+        renderSound();
+        if (!state.muted) {
+          ensureAudio();
+          SFX.click();
+        }
+        toast(state.muted ? "Sound muted" : "Sound enabled");
+      });
+    }
+
+    const introStartBtn = $("#intro-start-btn");
+    if (introStartBtn) {
+      introStartBtn.addEventListener("click", function () {
+        SFX.click();
+        showScreen("map");
+      });
+    }
+
+    const introHowBtn = $("#intro-how-btn");
+    if (introHowBtn) {
+      introHowBtn.addEventListener("click", function () {
+        SFX.click();
+        openModal({
+          eyebrow: "Arcade Rules",
+          title: "Stars, Streaks & Free Play",
+          body: "Earn 3 stars with 0 mistakes, 2 stars with 1–2 mistakes, and 1 star with 3 or more. All five reels stay unlocked from the start.",
+          buttons: [{ label: "Got It", primary: true }]
+        });
+      });
+    }
+
+    const mapBackIntroBtn = $("#map-back-intro-btn");
+    if (mapBackIntroBtn) {
+      mapBackIntroBtn.addEventListener("click", function () {
+        SFX.click();
+        showScreen("intro");
+      });
+    }
+
+    const reelGrid = $("#reel-grid");
+    if (reelGrid) {
+      reelGrid.addEventListener("click", function (ev) {
+        const card = ev.target.closest(".reel-card");
+        if (!card) return;
+        SFX.click();
+        const sceneId = card.getAttribute("data-scene-id");
+        startScene(sceneId, false);
+      });
+    }
+
+    const openFinaleBtn = $("#open-finale-btn");
+    if (openFinaleBtn) {
+      openFinaleBtn.addEventListener("click", function () {
+        SFX.fanfare();
+        showScreen("finale");
+      });
+    }
+
+    const sceneBackMapBtn = $("#scene-back-map-btn");
+    if (sceneBackMapBtn) {
+      sceneBackMapBtn.addEventListener("click", function () {
+        SFX.click();
+        showScreen("map");
+      });
+    }
+
+    const finaleMapBtn = $("#finale-map-btn");
+    if (finaleMapBtn) {
+      finaleMapBtn.addEventListener("click", function () {
+        SFX.click();
+        showScreen("map");
+      });
+    }
+
+    const rewindTapeBtn = $("#rewind-tape-btn");
+    if (rewindTapeBtn) {
+      rewindTapeBtn.addEventListener("click", function () {
+        SFX.click();
+        openModal({
+          eyebrow: "Reset Progress",
+          title: "Rewind the Tape?",
+          body: "This clears saved scores and stars across all five reels so you can replay from scratch.",
+          buttons: [
+            { label: "Keep Progress", primary: false },
+            {
+              label: "Rewind Now",
+              primary: true,
+              onClick: function () {
+                const keepMuted = state.muted;
+                state = createDefaultState();
+                state.muted = keepMuted;
+                state.screen = "map";
+                saveState();
+                updateHUD();
+                renderMap();
+                showScreen("map");
+                toast("Tape rewound");
+              }
+            }
+          ]
+        });
+      });
+    }
+
+    const modalBackdrop = $("#modal-backdrop");
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener("click", function (ev) {
+        if (ev.target === modalBackdrop) closeModal();
+      });
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && modalBackdrop && modalBackdrop.classList.contains("open")) {
+        closeModal();
+      }
+    });
+
+    const introImg = $(".intro-visual img");
+    attachAssetFallback(introImg, "Digital Autumn", "#e07a38");
+  }
+
+  function animatePreloaderBar() {
+    const bar = $("#loader-bar");
+    if (!bar) return;
+    let pct = 15;
+    bar.style.width = pct + "%";
+    const iv = setInterval(function () {
+      pct = Math.min(100, pct + 28);
+      bar.style.width = pct + "%";
+      if (pct >= 100) clearInterval(iv);
+    }, 90);
+  }
+
+  bindGlobalEvents();
+  animatePreloaderBar();
+  showScreen(state.screen);
+  updateHUD();
+  renderMap();
+  renderSound();
+  refreshIcons();
+})();
+</script>
+<!-- Referenced local assets in same folder: slide-001.jpg, slide-003.jpg, slide-004.jpg, slide-007.jpg, slide-008.jpg, slide-011.jpg -->
+</body>
+</html>
