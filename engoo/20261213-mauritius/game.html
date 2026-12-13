@@ -61,18 +61,6 @@
       outline-offset: 3px;
     }
 
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
     /* ===== preloader ===== */
     #preloader {
       position: fixed;
@@ -878,17 +866,20 @@
 
     /* Mechanic 5: Timed bonus round */
     .bonus-urgent-flash {
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      border: 2px solid var(--color-error);
       animation: urgentPulse 0.7s infinite alternate;
     }
 
     @keyframes urgentPulse {
       from {
         background-color: #fde8e8;
-        border-color: var(--color-error);
+        color: #7c1919;
       }
       to {
         background-color: #f8b4b4;
-        border-color: #7c1919;
+        color: #4a0d0d;
       }
     }
 
@@ -1152,8 +1143,9 @@
 
       /* ===== constants and game data ===== */
       const STORAGE_KEY = "mauritius_vocab_arcade_v1";
-      const REDUCED_MOTION = window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const REDUCED_MOTION = Boolean(
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
 
       const SCENES = [
         {
@@ -1365,7 +1357,7 @@
       }
 
       function refreshIcons() {
-        // Icon labels use crisp Unicode symbols without external icon dependencies.
+        // Unicode icons are used directly without external icon scripts.
       }
 
       function toast(msg) {
@@ -1387,8 +1379,8 @@
         const el = document.createElement("div");
         el.className = "float-score-pop";
         el.textContent = text;
-        el.style.left = (x || window.innerWidth * 0.5) + "px";
-        el.style.top = (y || window.innerHeight * 0.35) + "px";
+        el.style.left = (typeof x === "number" && x > 0 ? x : window.innerWidth * 0.5) + "px";
+        el.style.top = (typeof y === "number" && y > 0 ? y : window.innerHeight * 0.35) + "px";
         el.style.background = isPositive ? "#dcf5e8" : "#fde0e0";
         el.style.color = isPositive ? "#134b2e" : "#7c1919";
         document.body.appendChild(el);
@@ -1466,52 +1458,64 @@
 
         function ensureCtx() {
           if (muted) return null;
-          const AudioCtor = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtor) return null;
-          if (!ctx) {
-            ctx = new AudioCtor();
+          try {
+            const AudioCtor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtor) return null;
+            if (!ctx) {
+              ctx = new AudioCtor();
+            }
+            if (ctx.state === "suspended") {
+              ctx.resume().catch(function () {});
+            }
+            return ctx;
+          } catch (err) {
+            return null;
           }
-          if (ctx.state === "suspended") {
-            ctx.resume().catch(function () {});
-          }
-          return ctx;
         }
 
         function tone(freq, dur, type, vol, when) {
           const ac = ensureCtx();
           if (!ac) return;
-          const start = when || ac.currentTime;
-          const osc = ac.createOscillator();
-          const gain = ac.createGain();
-          osc.type = type || "triangle";
-          osc.frequency.setValueAtTime(freq || 440, start);
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(Math.max(0.002, vol || 0.08), start + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, start + (dur || 0.16));
-          osc.connect(gain);
-          gain.connect(ac.destination);
-          osc.start(start);
-          osc.stop(start + (dur || 0.16) + 0.02);
+          try {
+            const start = typeof when === "number" ? when : ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type || "triangle";
+            osc.frequency.setValueAtTime(freq || 440, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.002, vol || 0.08), start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0008, start + (dur || 0.16));
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(start);
+            osc.stop(start + (dur || 0.16) + 0.02);
+          } catch (err) {
+            // Ignore audio scheduling errors in restricted environments
+          }
         }
 
         function noiseBurst(dur, vol) {
           const ac = ensureCtx();
           if (!ac) return;
-          const duration = dur || 0.25;
-          const sampleCount = Math.max(1, Math.floor(ac.sampleRate * duration));
-          const buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < sampleCount; i += 1) {
-            data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+          try {
+            const duration = dur || 0.25;
+            const sampleCount = Math.max(1, Math.floor(ac.sampleRate * duration));
+            const buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < sampleCount; i += 1) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+            }
+            const src = ac.createBufferSource();
+            src.buffer = buffer;
+            const gain = ac.createGain();
+            gain.gain.setValueAtTime(vol || 0.07, ac.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+            src.connect(gain);
+            gain.connect(ac.destination);
+            src.start();
+          } catch (err) {
+            // Ignore noise burst errors
           }
-          const src = ac.createBufferSource();
-          src.buffer = buffer;
-          const gain = ac.createGain();
-          gain.gain.setValueAtTime(vol || 0.07, ac.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
-          src.connect(gain);
-          gain.connect(ac.destination);
-          src.start();
         }
 
         return {
@@ -1521,22 +1525,26 @@
           click: function () { tone(520, 0.07, "sine", 0.06); },
           flip: function () { tone(390, 0.09, "triangle", 0.06); },
           correct: function () {
-            const now = ensureCtx() ? ensureCtx().currentTime : 0;
+            const ac = ensureCtx();
+            const now = ac ? ac.currentTime : 0;
             tone(587.33, 0.12, "triangle", 0.09, now);
             tone(880, 0.18, "triangle", 0.09, now + 0.1);
           },
           wrong: function () {
-            const now = ensureCtx() ? ensureCtx().currentTime : 0;
+            const ac = ensureCtx();
+            const now = ac ? ac.currentTime : 0;
             tone(240, 0.14, "sawtooth", 0.07, now);
             tone(185, 0.2, "sawtooth", 0.07, now + 0.11);
           },
           match: function () {
-            const now = ensureCtx() ? ensureCtx().currentTime : 0;
+            const ac = ensureCtx();
+            const now = ac ? ac.currentTime : 0;
             tone(660, 0.1, "sine", 0.08, now);
             tone(990, 0.14, "sine", 0.08, now + 0.08);
           },
           fanfare: function () {
-            const now = ensureCtx() ? ensureCtx().currentTime : 0;
+            const ac = ensureCtx();
+            const now = ac ? ac.currentTime : 0;
             [523.25, 659.25, 783.99, 1046.5].forEach(function (freq, idx) {
               tone(freq, 0.18, "triangle", 0.09, now + idx * 0.11);
             });
@@ -1574,6 +1582,7 @@
           const raw = window.localStorage.getItem(STORAGE_KEY);
           if (!raw) return base;
           const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return base;
           base.muted = Boolean(parsed.muted);
           if (parsed.levels && typeof parsed.levels === "object") {
             SCENES.forEach(function (sc) {
@@ -1658,6 +1667,15 @@
       /* ===== modal helpers ===== */
       let modalKeyHandler = null;
 
+      function closeModal() {
+        const backdrop = $("#modal-backdrop");
+        if (backdrop) backdrop.classList.remove("is-open");
+        if (modalKeyHandler) {
+          document.removeEventListener("keydown", modalKeyHandler);
+          modalKeyHandler = null;
+        }
+      }
+
       function openModal(opts) {
         const backdrop = $("#modal-backdrop");
         const kicker = $("#modal-kicker");
@@ -1689,21 +1707,15 @@
         const firstBtn = $("button", actions);
         if (firstBtn) firstBtn.focus();
 
+        if (modalKeyHandler) {
+          document.removeEventListener("keydown", modalKeyHandler);
+        }
         modalKeyHandler = function (e) {
           if (e.key === "Escape") {
             closeModal();
           }
         };
         document.addEventListener("keydown", modalKeyHandler);
-      }
-
-      function closeModal() {
-        const backdrop = $("#modal-backdrop");
-        if (backdrop) backdrop.classList.remove("is-open");
-        if (modalKeyHandler) {
-          document.removeEventListener("keydown", modalKeyHandler);
-          modalKeyHandler = null;
-        }
       }
 
       /* ===== hud, map, sound, and finale renderers ===== */
@@ -1937,6 +1949,7 @@
         let score = 0;
         let mistakes = 0;
         let streak = 0;
+        let doneTimer = null;
 
         root.innerHTML =
           '<div id="fill-sentence" class="fill-sentence"></div>' +
@@ -2016,7 +2029,7 @@
             renderFill();
 
             if (Object.keys(filled).length === data.blanks.length) {
-              window.setTimeout(function () {
+              doneTimer = window.setTimeout(function () {
                 finishLevel(scene, score, mistakes);
               }, 350);
             }
@@ -2039,6 +2052,7 @@
         renderFill();
 
         setCleanup(function () {
+          if (doneTimer !== null) window.clearTimeout(doneTimer);
           sentenceEl.removeEventListener("click", onSentenceClick);
           bankEl.removeEventListener("click", onBankClick);
         });
@@ -2063,6 +2077,75 @@
           }
         }
 
+        function updateTimerVisual() {
+          const fill = $("#tf-timer-fill", root);
+          const label = $("#tf-timer-label", root);
+          if (fill) {
+            const pct = (remainingMs / TOTAL_MS) * 100;
+            fill.style.width = pct.toFixed(2) + "%";
+            fill.classList.toggle("is-urgent", remainingMs <= 60000);
+          }
+          if (label) {
+            const secs = Math.ceil(remainingMs / 1000);
+            label.textContent = "TIMER: " + secs + "s";
+          }
+        }
+
+        function handleChoice(userPick, cx, cy) {
+          if (answeredCurrent) return;
+          answeredCurrent = true;
+          stopTimer();
+          SoundEngine.unlock();
+
+          const item = TF_STATEMENTS[idx];
+          const isLast = idx === TF_STATEMENTS.length - 1;
+          const trueBtn = $("#tf-true-btn", root);
+          const falseBtn = $("#tf-false-btn", root);
+          if (trueBtn) trueBtn.disabled = true;
+          if (falseBtn) falseBtn.disabled = true;
+
+          const correct = userPick === item.isTrue;
+          if (correct) {
+            streak += 1;
+            const speedBonus = Math.round((remainingMs / TOTAL_MS) * 40);
+            const gained = Math.round((80 + speedBonus) * (1 + Math.min(3, streak) * 0.25));
+            score += gained;
+            SoundEngine.correct();
+            popFloat("+" + gained, cx, cy, true);
+          } else {
+            mistakes += 1;
+            streak = 0;
+            score = Math.max(0, score - 20);
+            SoundEngine.wrong();
+            popFloat("-20", cx, cy, false);
+          }
+
+          const slot = $("#tf-feedback-slot", root);
+          const nextLabel = isLast ? "SEE RESULTS" : "NEXT";
+          slot.innerHTML =
+            '<div class="feedback-panel">' +
+              "<p style='margin:0 0 0.85rem;'><strong>" + (correct ? "Correct!" : "Not quite.") + "</strong> " + escapeHtml(item.explanation) + "</p>" +
+              '<button type="button" id="tf-advance-btn" class="btn-primary">' + nextLabel + "</button>" +
+            "</div>";
+
+          const advBtn = $("#tf-advance-btn", root);
+          if (advBtn) {
+            advBtn.addEventListener("click", function () {
+              SoundEngine.click();
+              if (isLast) {
+                finishLevel(scene, score, mistakes);
+              } else {
+                idx += 1;
+                remainingMs = TOTAL_MS;
+                answeredCurrent = false;
+                renderCard();
+                startTimer();
+              }
+            });
+            advBtn.focus();
+          }
+        }
+
         function startTimer() {
           stopTimer();
           lastTickTime = Date.now();
@@ -2079,23 +2162,8 @@
           }, 250);
         }
 
-        function updateTimerVisual() {
-          const fill = $("#tf-timer-fill", root);
-          const label = $("#tf-timer-label", root);
-          if (fill) {
-            const pct = (remainingMs / TOTAL_MS) * 100;
-            fill.style.width = pct.toFixed(2) + "%";
-            fill.classList.toggle("is-urgent", remainingMs <= 60000);
-          }
-          if (label) {
-            const secs = Math.ceil(remainingMs / 1000);
-            label.textContent = "TIMER: " + secs + "s";
-          }
-        }
-
         function renderCard() {
           const item = TF_STATEMENTS[idx];
-          const isLast = idx === TF_STATEMENTS.length - 1;
           const mult = 1 + Math.min(3, streak) * 0.25;
 
           root.innerHTML =
@@ -2123,57 +2191,6 @@
           falseBtn.addEventListener("click", function (e) {
             handleChoice(false, e.clientX, e.clientY);
           });
-
-          function handleChoice(userPick, cx, cy) {
-            if (answeredCurrent) return;
-            answeredCurrent = true;
-            stopTimer();
-            SoundEngine.unlock();
-
-            trueBtn.disabled = true;
-            falseBtn.disabled = true;
-
-            const correct = userPick === item.isTrue;
-            if (correct) {
-              streak += 1;
-              const speedBonus = Math.round((remainingMs / TOTAL_MS) * 40);
-              const gained = Math.round((80 + speedBonus) * (1 + Math.min(3, streak) * 0.25));
-              score += gained;
-              SoundEngine.correct();
-              popFloat("+" + gained, cx, cy, true);
-            } else {
-              mistakes += 1;
-              streak = 0;
-              score = Math.max(0, score - 20);
-              SoundEngine.wrong();
-              popFloat("-20", cx, cy, false);
-            }
-
-            const slot = $("#tf-feedback-slot", root);
-            const nextLabel = isLast ? "SEE RESULTS" : "NEXT";
-            slot.innerHTML =
-              '<div class="feedback-panel">' +
-                "<p style='margin:0 0 0.85rem;'><strong>" + (correct ? "Correct!" : "Not quite.") + "</strong> " + escapeHtml(item.explanation) + "</p>" +
-                '<button type="button" id="tf-advance-btn" class="btn-primary">' + nextLabel + "</button>" +
-              "</div>";
-
-            const advBtn = $("#tf-advance-btn", root);
-            advBtn.addEventListener("click", advanceStep);
-            advBtn.focus();
-          }
-
-          function advanceStep() {
-            SoundEngine.click();
-            if (isLast) {
-              finishLevel(scene, score, mistakes);
-            } else {
-              idx += 1;
-              remainingMs = TOTAL_MS;
-              answeredCurrent = false;
-              renderCard();
-              startTimer();
-            }
-          }
         }
 
         function onKeyDown(e) {
@@ -2181,12 +2198,10 @@
           if (!answeredCurrent) {
             if (e.key === "ArrowLeft") {
               e.preventDefault();
-              const b = $("#tf-true-btn", root);
-              if (b && !b.disabled) b.click();
+              handleChoice(true, window.innerWidth * 0.5, window.innerHeight * 0.45);
             } else if (e.key === "ArrowRight") {
               e.preventDefault();
-              const b = $("#tf-false-btn", root);
-              if (b && !b.disabled) b.click();
+              handleChoice(false, window.innerWidth * 0.5, window.innerHeight * 0.45);
             }
           } else if (e.key === "Enter") {
             const adv = $("#tf-advance-btn", root);
@@ -2292,6 +2307,7 @@
         let attempts = 0;
         let mistakes = 0;
         let score = 0;
+        let finishTimer = null;
 
         root.innerHTML =
           '<div class="match-example-strip">Example: <strong>WORD · boasts</strong> → <strong>MEANING · proudly has</strong></div>' +
@@ -2367,7 +2383,7 @@
               renderMatch();
 
               if (Object.keys(matchedIds).length === MATCH_PAIRS.length) {
-                window.setTimeout(function () {
+                finishTimer = window.setTimeout(function () {
                   finishLevel(scene, score, mistakes);
                 }, 380);
               }
@@ -2396,6 +2412,7 @@
         renderMatch();
 
         setCleanup(function () {
+          if (finishTimer !== null) window.clearTimeout(finishTimer);
           leftEl.removeEventListener("click", handlePick);
           rightEl.removeEventListener("click", handlePick);
         });
