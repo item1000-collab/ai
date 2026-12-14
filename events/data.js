@@ -84,4 +84,5 @@ const LESSONS = [
   { date: '2026-12-05', host: 'Peter', title: 'The Trans Virtual Express', url: './20261205-peter-the-trans-virtual-express/index.html' },
   { date: '2026-12-06', host: 'Peter', title: 'The Chronicles of The Digital Realm', url: './20261206-chronicles-of-the-digital-realm/index.html' },
   { date: '2026-12-12', host: 'Peter', title: 'The Digital Autumn', url: './20261212-digital-autumn/index.html' },
+  { date: '2026-12-13', host: 'Peter', title: 'Simulated Realities Comics', url: './20261213-simulated-realities-comics/index.html' },
 ];
