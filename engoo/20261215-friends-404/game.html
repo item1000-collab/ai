@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends Vocab Arcade — The One With the Ballroom Dancing</title>
+<style>
+:root{--bg:#24101d;--paper:#fff3dc;--ink:#2a1a26;--gold:#e6b032;--violet:#7a5fb0;--teal:#23746f;--red:#c0283c;--green:#1f8a4c;--c:#7a5fb0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#4d2040,var(--bg) 70%) fixed;color:var(--paper);font-family:Georgia,"Times New Roman",serif;line-height:1.5}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--gold);color:var(--ink);border:0;border-radius:10px;padding:.7rem 1.4rem;font-weight:700;box-shadow:0 5px 0 #9a7415;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #9a7415}
+.btn.alt{background:#fff3dc;box-shadow:0 5px 0 #b9a78a}
+#pre{position:fixed;inset:0;z-index:100;background:#12060e;display:grid;place-items:center;font:700 2.6rem "Courier New",monospace;color:var(--gold);transition:transform .7s ease-in}
+#pre.up{transform:translateY(-100%)}
+#pre span{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+#hud{position:sticky;top:0;z-index:30;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:.6rem 1rem;background:#12060ee6;border-bottom:3px solid var(--gold);font-family:"Courier New",monospace}
+#hud .logo{font-weight:700;color:var(--gold)}
+#dots{display:flex;gap:.35rem}
+#dots i{width:14px;height:14px;border:2px solid var(--gold);border-radius:3px}
+#dots i.on{background:var(--gold)}
+.hb{background:transparent;border:2px solid var(--gold);border-radius:8px;padding:.25rem .6rem}
+main{max-width:1000px;margin:0 auto;padding:1.2rem}
+.screen{display:none}
+.screen.active{display:block;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+h1,h2{font-family:Georgia,serif;color:var(--gold);margin:.3rem 0}
+.hero img,.brief img{width:100%;border-radius:10px;border:4px solid var(--paper);box-shadow:0 10px 30px #000a}
+.hero{text-align:center}
+.hero h1{font-size:clamp(1.8rem,5vw,3rem)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.2rem;margin:1rem 0}
+.reel{position:relative;text-align:left;background:var(--paper);color:var(--ink);border:0;border-radius:10px;padding:.6rem .6rem 1rem;border-bottom:6px solid var(--c);box-shadow:0 8px 0 #0006;transition:transform .15s}
+.reel:hover{transform:translateY(-4px) rotate(-1deg)}
+.reel img{width:100%;border-radius:6px;display:block}
+.reel .num{position:absolute;top:-10px;left:-8px;background:var(--c);color:#fff;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;font-weight:700}
+.reel b{display:block;font-size:1.15rem;margin-top:.5rem}
+.reel i{color:#6e5d69}
+.stars{color:var(--gold);font-size:1.3rem;text-shadow:0 1px 0 #7a5a00;display:block}
+.sbar{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+.sbar h2{flex:1;margin:0}
+.panel{background:var(--paper);color:var(--ink);border-radius:12px;padding:1.2rem;border-top:8px solid var(--c)}
+.sent{font-size:1.2rem}
+.blank{background:#fff;border:2px dashed var(--c);border-radius:6px;padding:.1rem .7rem;color:var(--ink);min-width:90px}
+.blank.act{background:#ffe9a8;border-style:solid}
+.blank.ok{background:#dff3e7;border:2px solid var(--green);color:var(--green);font-weight:700}
+.bank{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+.word{background:var(--violet);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem}
+.word:disabled{opacity:.3}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.tbar{height:12px;background:#ddd;border-radius:6px;overflow:hidden;margin:.5rem 0}
+.tbar div{height:100%;background:var(--teal);transition:width 1s linear}
+.tnum{font-family:"Courier New",monospace;font-weight:700}
+.tnum.hot{color:var(--red);animation:blink .5s steps(2) infinite}
+.stmt{font-size:1.4rem;margin:1rem 0}
+.row{display:flex;gap:.8rem;flex-wrap:wrap}
+.opt{flex:1;min-width:140px;background:#fff;color:var(--ink);border:2px solid #cdbfd0;border-radius:8px;padding:.7rem 1rem;text-align:left}
+.opt:hover:not(:disabled){border-color:var(--violet)}
+.opt.good{background:#dff3e7;border-color:var(--green)}
+.opt.badc{background:#fbe0e4;border-color:var(--red)}
+.opt:disabled{cursor:default}
+.exp{margin-top:1rem;padding:.8rem;background:#f1ecf8;border-radius:8px}
+.react{margin-top:.8rem;font-style:italic}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:.6rem 1rem}
+.cols .opt{padding:.5rem .8rem}
+.opt.sel{border-color:var(--gold);background:#fff1c4}
+.ex{font-family:"Courier New",monospace;background:#f1ecf8;padding:.5rem;border-radius:6px;font-size:.9rem}
+.cnt{font-family:"Courier New",monospace;font-weight:700}
+#modal{position:fixed;inset:0;z-index:60;background:#000b;display:none;place-items:center;padding:1rem}
+#modal.on{display:grid}
+.box{background:var(--paper);color:var(--ink);border-radius:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:1.2rem;border-top:8px solid var(--c);animation:in .3s}
+.box h2{color:var(--ink)}
+table{width:100%;border-collapse:collapse;color:var(--ink);background:var(--paper);border-radius:8px}
+td,th{padding:.4rem .6rem;border-bottom:1px solid #cdbfd0;text-align:left}
+#toast{position:fixed;bottom:1.2rem;left:50%;transform:translate(-50%,40px);background:var(--gold);color:var(--ink);padding:.5rem 1rem;border-radius:8px;opacity:0;transition:.25s;z-index:70}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.pf{position:fixed;z-index:80;font:700 1.6rem "Courier New",monospace;color:var(--gold);pointer-events:none;text-shadow:0 2px 0 #000;animation:fl 1s ease-out forwards}
+.pf.bad{color:#ff6b7d}
+@keyframes fl{to{transform:translateY(-70px);opacity:0}}
+.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:80;pointer-events:none;animation:cf 3s linear forwards}
+@keyframes cf{to{transform:translateY(105vh) rotate(720deg)}}
+.rank{font-size:1.8rem;color:var(--gold);text-align:center}
+@media(max-width:600px){.cols{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre"><span>PLAY ▶</span></div>
+<header id="hud">
+  <span class="logo">📼 FRIENDS VOCAB ARCADE</span>
+  <div id="dots" role="img" aria-label="Level progress"></div>
+  <span>SCORE <b id="score">0</b></span>
+  <span><button class="hb" id="sndBtn" aria-label="Toggle sound" aria-pressed="true">🔊</button> <button class="hb" data-act="map" aria-label="Open level map">🗺️ MAP</button></span>
+</header>
+<main>
+  <section class="screen active" id="intro" aria-label="Intro"></section>
+  <section class="screen" id="map" aria-label="Level map"></section>
+  <section class="screen" id="scene" aria-label="Level"><div class="sbar"><button class="btn alt" data-act="map" aria-label="Back to map">◀ MAP</button><h2 id="stitle"></h2><span id="streak" aria-live="polite"></span></div><div id="stage" class="panel"></div></section>
+  <section class="screen" id="finale" aria-label="Finale"></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Dialog"><div class="box" id="box"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== utilities ===== */
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function refreshIcons(){/* emoji icons only; no external icon library */}
+function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on");},2200);}
+function popFloat(txt,x,y,cls){var d=document.createElement("div");d.className="pf "+(cls||"");d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px";document.body.appendChild(d);setTimeout(function(){d.remove();},1000);}
+function spawnConfetti(n){if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;var cols=["#e6b032","#7a5fb0","#c0283c","#23746f","#fff3dc"],h="";for(var i=0;i<n;i++){h+='<div class="cf" style="left:'+Math.random()*100+'%;background:'+cols[i%5]+';animation-delay:'+Math.random()*.8+'s"></div>';}var w=document.createElement("div");w.innerHTML=h;document.body.appendChild(w);setTimeout(function(){w.remove();},4200);}
+function img(file,ini){return '<img src="'+file+'" alt="'+ini+' scene illustration" loading="eager" data-f="'+file+'" data-i="'+ini+'">';}
+function bindImgs(r){$$("img[data-f]",r).forEach(function(im){var fb=function(){im.onerror=null;console.warn("missing asset: "+im.dataset.f);im.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g"><stop offset="0" stop-color="#7a5fb0"/><stop offset="1" stop-color="#e6b032"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><text x="320" y="215" font-size="150" text-anchor="middle" fill="#fff" font-family="Georgia">'+im.dataset.i+'</text></svg>');};im.onerror=fb;if(im.complete&&im.naturalWidth===0)fb();});}
+function put(el,h){el.innerHTML=h;bindImgs(el);}
+
+/* ===== data ===== */
+var SCENES=[
+{id:"fill",num:1,title:"The Garbage Chute",char:"Mr. Treeger",color:"#c8641e",slide:"slide-003.jpg",tag:"Fill in the Blanks",obj:"Fill every blank with the right word or phrase.",tip:"Click a blank first, then pick a word. One word in the bank is a decoy.",flavor:"A pizza box, a furious superintendent and one very big problem."},
+{id:"tf",num:2,title:"The Gym Trap",char:"Chandler",color:"#b5344d",slide:"slide-004.jpg",tag:"True or False",obj:"Judge each statement. Read the explanation, then press NEXT.",tip:"Use the left and right arrow keys, and Enter for NEXT. The timer pauses while you read.",flavor:"Cancelling a membership has never been this stressful."},
+{id:"mc",num:3,title:"The Massage Oath",char:"Phoebe",color:"#7a5fb0",slide:"slide-005.jpg",tag:"Multiple Choice",obj:"Pick the correct answer. You get one attempt per question.",tip:"Think about the lesson definitions before you click.",flavor:"A personal oath, a handsome client and zero self-control."},
+{id:"match",num:4,title:"The Vocabulary Notebook",char:"Monica",color:"#23746f",slide:"slide-007.jpg",tag:"Match the Meaning",obj:"Match all 6 words with their meanings.",tip:"Click a word on the left, then its meaning on the right. Wrong picks cost points.",flavor:"Monica insists everything in the notebook is alphabetized."},
+{id:"bonus",num:5,title:"Sarcasm Showdown",char:"Joey",color:"#c0283c",slide:"slide-012.jpg",tag:"Timed Bonus Round",obj:"Answer as many questions as you can before time runs out.",tip:"Streaks multiply your points. The clock turns red near the end.",flavor:"Tell Joey something he does not know. Go ahead."}
+];
+var FILL=[["Rachel keeps","clogging up","the chute with a pizza box."],["Monica tells Joey to","suck up to","Mr. Treeger."],["If the girls are","evicted",", they lose the apartment."],["Rick and I really","hit it off","."],["Phoebe breaks her","oath","not to date clients."]];
+var FILLWORDS=["clogging up","suck up to","evicted","hit it off","oath","spotter"];
+var TF=[
+{s:"Rachel clogs the garbage chute with a large pizza box.",a:true,e:"True. The box was too big, and she jammed it in anyway."},
+{s:"Chandler successfully quits his gym membership to save $50 a month.",a:false,e:"False. He is too intimidated by Maria and the staff to cancel."},
+{s:"Ross goes to the gym with Chandler to help him lift weights.",a:false,e:"False. Ross goes strictly as an emotional spotter to help Chandler quit."},
+{s:"Joey agrees to dance with Mr. Treeger to stop him from evicting Monica and Rachel.",a:true,e:"True. Treeger needs a partner to practice for the upcoming Super Ball."},
+{s:"Phoebe loses her job because she kissed a client.",a:true,e:"True. Her boss catches them making out and fires her immediately."},
+{s:"Chandler's line about 50 dollars leaving his bank account shows he enjoys the membership.",a:false,e:"False. It is sarcasm: he absolutely hates it."}
+];
+var MC=[
+{q:"What does \"suck up to\" mean?",o:["Flatter someone in authority to get what you want","Clean a mess with a vacuum","Argue loudly with a boss"],a:0,r:["Joey","Smooth, right? Flattery gets results.","Nope. Flattery was the plan, not a vacuum."]},
+{q:"Which word names someone who helps you lift heavy weights safely?",o:["Oath","Spotter","Washboard"],a:1,r:["Ross","Exactly. I was an emotional spotter, which counts.","Not quite. A spotter keeps the barbell off your chest."]},
+{q:"What does \"hit it off\" describe?",o:["Breaking something by accident","Quitting a job suddenly","Instantly becoming good friends or romantically connected"],a:2,r:["Phoebe","Yes! Rick and I really hit it off.","Ouch. It means instant chemistry."]},
+{q:"Why is Mr. Treeger's threat so terrifying for Monica?",o:["She owes months of rent","She illegally sublets her grandmother's rent-controlled apartment","She broke the garbage chute"],a:1,r:["Monica","Correct. Please never mention it again.","Wrong. The sublet is the real secret."]}
+];
+var MATCH=[["clog up","To block something so nothing can pass through"],["suck up to","To flatter someone in authority to get what you want"],["hit it off","To immediately become good friends or romantically connected"],["evicted","Legally forced to leave your apartment by the landlord"],["spotter","Someone who watches and helps you lift heavy weights safely"],["oath","A serious, formal promise to follow a specific rule"]];
+var BONUS=[
+{q:"\"Oath\" means...",o:["A serious, formal promise","A gym membership","A pizza box"],a:0},
+{q:"Chandler: \"You think I like having 50 dollars taken out of my bank account?\" He means...",o:["He loves it","He absolutely hates it","He is confused"],a:1},
+{q:"Joey: \"Why don't you tell me something I don't know!\" He is...",o:["Asking for facts","Pretending he already knew","Thanking Treeger"],a:1},
+{q:"A washboard stomach is...",o:["A dirty shirt","Strong, visible abdominal muscles","A stomach ache"],a:1},
+{q:"Which 1968 law threatens the girls with eviction?",o:["Rent Stabilization Act","Garbage Chute Act","Gym Fairness Act"],a:0},
+{q:"Who must Joey dance with?",o:["Mr. Treeger","Maria","Rick"],a:0},
+{q:"\"Clog up\" means...",o:["To block something so nothing passes","To clean a pipe","To dance badly"],a:0},
+{q:"Why does Ross go to the gym?",o:["To lift weights","To be an emotional spotter","To meet Maria"],a:1},
+{q:"Why is Phoebe fired?",o:["She kissed a client","She was late","She quit"],a:0},
+{q:"\"Evicted\" means...",o:["Legally forced to leave your home","Invited to a party","Promoted at work"],a:0}
+];
+
+/* ===== state and storage ===== */
+var KEY="friendsArcade_v1",MKEY="friendsArcadeMute_v1",save={},muted=false,cur=null,run=null,cleanup=null,timers=[];
+function load(){try{save=JSON.parse(localStorage.getItem(KEY)||"{}")||{};muted=localStorage.getItem(MKEY)==="1";}catch(e){save={};}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+function sumBest(){return SCENES.reduce(function(s,c){return s+(save[c.id]?save[c.id].best:0);},0);}
+function allDone(){return SCENES.every(function(c){return save[c.id];});}
+function setCleanup(fn){cleanup=fn;}
+function later(fn,ms){var t=setTimeout(fn,ms);timers.push(t);return t;}
+function runCleanup(){timers.forEach(clearTimeout);timers=[];if(cleanup){try{cleanup();}catch(e){}cleanup=null;}}
+
+/* ===== sound ===== */
+var actx=null;
+function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(actx&&actx.state==="suspended")actx.resume();return actx;}
+function tone(f,d,type,vol,when){if(muted)return;var c=ac();if(!c)return;var t=c.currentTime+(when||0),o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02);}
+function noiseBurst(d,vol){if(muted)return;var c=ac();if(!c)return;var n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=vol||.1;s.buffer=b;s.connect(g);g.connect(c.destination);s.start();}
+var sfx={click:function(){tone(520,.06,"square",.06);},flip:function(){tone(300,.08,"triangle",.08);tone(450,.08,"triangle",.08,.07);},correct:function(){tone(660,.12,"triangle",.14);tone(880,.18,"triangle",.14,.1);},wrong:function(){tone(180,.25,"sawtooth",.12);},match:function(){tone(520,.1,"sine",.14);tone(780,.14,"sine",.14,.08);},fanfare:function(){[523,659,784,1046].forEach(function(f,i){tone(f,.25,"square",.1,i*.14);});},tick:function(){tone(1000,.03,"square",.04);},cheer:function(){noiseBurst(.8,.12);}};
+
+/* ===== shell ===== */
+function show(id){$$(".screen").forEach(function(s){s.classList.toggle("active",s.id===id);});window.scrollTo(0,0);}
+function openModal(h,color){var b=$("#box");b.style.setProperty("--c",color||"#7a5fb0");put(b,h);$("#modal").classList.add("on");var f=$("button",b);if(f)f.focus();}
+function closeModal(){$("#modal").classList.remove("on");}
+function stars(n){return "★★★".slice(0,n)+"☆☆☆".slice(0,3-n);}
+function updateHUD(){$("#dots").innerHTML=SCENES.map(function(c){return '<i class="'+(save[c.id]?"on":"")+'"></i>';}).join("");$("#score").textContent=sumBest()+(run?run.score:0);$("#streak").textContent=run&&run.streak>1?"🔥 Streak "+run.streak:"";}
+function renderSound(){var b=$("#sndBtn");b.textContent=muted?"🔇":"🔊";b.setAttribute("aria-pressed",String(!muted));}
+function renderIntro(){put($("#intro"),'<div class="hero">'+img("slide-001.jpg","F")+'<h1>Friends Vocab Arcade</h1><p>The One With the Ballroom Dancing. Five levels, any order, one big finale.</p><button class="btn" data-act="map">START ▶</button></div>');}
+function renderMap(){var h='<h2>Pick a reel</h2><div class="grid">'+SCENES.map(function(c){var s=save[c.id];return '<button class="reel" data-id="'+c.id+'" style="--c:'+c.color+'" aria-label="Level '+c.num+': '+c.title+'"><span class="num">'+c.num+'</span>'+img(c.slide,c.num)+'<b>'+c.title+'</b><i>'+c.char+' · '+c.tag+'</i><span class="stars">'+(s?stars(s.stars):"☆☆☆")+'</span><small>'+(s?"Best: "+s.best:"Not played yet")+'</small></button>';}).join("")+'</div>'+(allDone()?'<p style="text-align:center"><button class="btn" data-act="final">🏆 SEE THE FINALE</button></p>':"");put($("#map"),h);}
+
+/* ===== scoring ===== */
+function good(mult){run.streak++;var m=mult?1+Math.floor(run.streak/3):1,p=(100+Math.min(run.streak,5)*10)*m;run.score+=p;sfx.correct();popFloat("+"+p+(m>1?" ×"+m:""),innerWidth/2-40,innerHeight/2);updateHUD();}
+function bad(){run.miss++;run.streak=0;run.score=Math.max(0,run.score-25);sfx.wrong();popFloat("−25",innerWidth/2-20,innerHeight/2,"bad");updateHUD();}
+function finish(){runCleanup();var n=run.miss===0?3:run.miss<=2?2:1,prev=save[cur.id];save[cur.id]={stars:Math.max(n,prev?prev.stars:0),best:Math.max(run.score,prev?prev.best:0)};persist();var sc=run.score;run=null;updateHUD();renderMap();sfx.fanfare();if(n===3){spawnConfetti(60);sfx.cheer();}openModal('<h2>Reel complete!</h2><p class="rank" style="color:#c8861a">'+stars(n)+'</p><p>Level score: <b>'+sc+'</b> · Best: <b>'+save[cur.id].best+'</b></p><p><button class="btn" data-act="map">MAP</button> <button class="btn alt" data-act="replay">REPLAY</button>'+(allDone()?' <button class="btn" data-act="final">FINALE 🏆</button>':"")+'</p>',cur.color);}
+
+/* ===== mini-games ===== */
+function gFill(st){
+  var done=[],active=0,bank=shuffle(FILLWORDS);
+  function draw(){put(st,'<p>Click a blank, then pick the matching word.</p>'+FILL.map(function(s,i){return '<p class="sent">'+s[0]+' <button class="blank'+(done[i]?" ok":i===active?" act":"")+'" data-i="'+i+'">'+(done[i]?s[1]:"_____")+'</button> '+s[2]+'</p>';}).join("")+'<div class="bank">'+bank.map(function(w){var u=FILL.some(function(s,i){return done[i]&&s[1]===w;});return '<button class="word" data-w="'+w+'"'+(u?" disabled":"")+'>'+w+'</button>';}).join("")+'</div>');}
+  function onClick(e){var b=e.target.closest("button");if(!b)return;
+    if(b.classList.contains("blank")){var i=+b.dataset.i;if(!done[i]){active=i;sfx.click();draw();}return;}
+    if(b.classList.contains("word")){if(done[active]){toast("Pick an empty blank first");return;}
+      if(FILL[active][1]===b.dataset.w){done[active]=true;good();var nx=FILL.findIndex(function(s,i){return !done[i];});if(nx<0){draw();later(finish,900);}else{active=nx;draw();}}
+      else{bad();b.classList.add("shake");later(function(){b.classList.remove("shake");},450);}}
+  }
+  st.addEventListener("click",onClick);setCleanup(function(){st.removeEventListener("click",onClick);});draw();
+}
+function gTF(st){
+  var i=0,t=600,lock=false,iv=null;
+  function fmt(s){return Math.floor(s/60)+":"+("0"+s%60).slice(-2);}
+  function stop(){clearInterval(iv);}
+  function card(){lock=false;t=600;put(st,'<div class="tbar"><div id="tb" style="width:100%"></div></div><span class="tnum" id="tn">'+fmt(t)+'</span> · Statement '+(i+1)+'/'+TF.length+'<p class="stmt">'+TF[i].s+'</p><div class="row"><button class="btn" data-v="1">◀ TRUE</button><button class="btn alt" data-v="0">FALSE ▶</button></div><div id="fb"></div>');
+    stop();iv=setInterval(function(){t--;var b=$("#tb"),n=$("#tn");if(b)b.style.width=(t/600*100)+"%";if(n)n.textContent=fmt(t);if(t<=0)answer(null);},1000);}
+  function answer(v){if(lock)return;lock=true;stop();var q=TF[i],ok=v!==null&&v===q.a;if(ok)good(true);else bad();$$("button[data-v]",st).forEach(function(b){b.disabled=true;});
+    $("#fb").innerHTML='<div class="exp"><b>'+(ok?"Correct!":v===null?"Time's up.":"Not quite.")+'</b> '+q.e+'</div><p><button class="btn" data-next="1">'+(i===TF.length-1?"SEE RESULTS":"NEXT ▶")+'</button></p>';$("[data-next]",st).focus();}
+  function next(){if(i>=TF.length-1){finish();return;}i++;card();}
+  function onClick(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.next)next();else if(b.dataset.v!==undefined&&!lock)answer(b.dataset.v==="1");}
+  function onKey(e){if(e.key==="ArrowLeft"&&!lock)answer(true);else if(e.key==="ArrowRight"&&!lock)answer(false);else if(e.key==="Enter"&&lock){var n=$("[data-next]",st);if(n){e.preventDefault();next();}}}
+  st.addEventListener("click",onClick);document.addEventListener("keydown",onKey);
+  setCleanup(function(){stop();st.removeEventListener("click",onClick);document.removeEventListener("keydown",onKey);});card();
+}
+function gMC(st){
+  var i=0,lock=false;
+  function card(){lock=false;var q=MC[i];put(st,'<p>Question '+(i+1)+'/'+MC.length+'</p><p class="stmt">'+q.q+'</p><div class="row" style="flex-direction:column">'+q.o.map(function(o,j){return '<button class="opt" data-j="'+j+'">'+o+'</button>';}).join("")+'</div><div id="fb"></div>');}
+  function onClick(e){var b=e.target.closest("button");if(!b)return;
+    if(b.dataset.next){if(i>=MC.length-1)finish();else{i++;card();}return;}
+    if(b.dataset.j===undefined||lock)return;lock=true;var q=MC[i],j=+b.dataset.j,ok=j===q.a;if(ok)good();else bad();
+    $$(".opt",st).forEach(function(o,k){o.disabled=true;if(k===q.a)o.classList.add("good");else if(k===j)o.classList.add("badc");});
+    $("#fb").innerHTML='<p class="react"><b>'+q.r[0]+':</b> '+(ok?q.r[1]:q.r[2])+'</p><p><button class="btn" data-next="1">'+(i===MC.length-1?"SEE RESULTS":"NEXT ▶")+'</button></p>';}
+  st.addEventListener("click",onClick);setCleanup(function(){st.removeEventListener("click",onClick);});card();
+}
+function gMatch(st){
+  var sel=null,found=0,att=0,L=shuffle(MATCH.map(function(p,i){return {i:i,t:p[0]};})),R=shuffle(MATCH.map(function(p,i){return {i:i,t:p[1]};}));
+  put(st,'<p class="ex">WORD · boasts → MEANING · proudly has</p><p>Pairs found: <span class="cnt" id="pf">0/6</span> · Attempts: <span class="cnt" id="pa">0</span></p><div class="cols">'+L.map(function(l,k){return '<button class="opt" data-s="l" data-i="'+l.i+'">'+l.t+'</button><button class="opt" data-s="r" data-i="'+R[k].i+'">'+R[k].t+'</button>';}).join("")+'</div>');
+  function onClick(e){var b=e.target.closest(".opt");if(!b||b.disabled)return;sfx.click();
+    if(b.dataset.s==="l"){if(sel)sel.classList.remove("sel");sel=b;b.classList.add("sel");return;}
+    if(!sel){toast("Pick a word on the left first");return;}
+    att++;$("#pa").textContent=att;
+    if(sel.dataset.i===b.dataset.i){sel.classList.remove("sel");[sel,b].forEach(function(x){x.classList.add("good");x.disabled=true;});sel=null;found++;$("#pf").textContent=found+"/6";sfx.match();good();if(found===6)later(finish,900);}
+    else{bad();var s=sel;[s,b].forEach(function(x){x.classList.add("shake");});s.classList.remove("sel");sel=null;later(function(){s.classList.remove("shake");b.classList.remove("shake");},450);}
+  }
+  st.addEventListener("click",onClick);setCleanup(function(){st.removeEventListener("click",onClick);});
+}
+function gBonus(st){
+  var pool=shuffle(BONUS),i=0,t=750,lock=false,iv=null;
+  function fmt(s){return Math.floor(s/60)+":"+("0"+s%60).slice(-2);}
+  function card(){lock=false;var q=pool[i];put(st,'<p>⏱ <span class="tnum'+(t<=30?" hot":"")+'" id="bt">'+fmt(t)+'</span> · Question '+(i+1)+'/'+pool.length+'</p><p class="stmt">'+q.q+'</p><div class="row" style="flex-direction:column">'+q.o.map(function(o,j){return '<button class="opt" data-j="'+j+'">'+o+'</button>';}).join("")+'</div>');}
+  iv=setInterval(function(){t--;var n=$("#bt");if(n){n.textContent=fmt(t);if(t<=30)n.classList.add("hot");if(t<=30)sfx.tick();}if(t<=0)finish();},1000);
+  function onClick(e){var b=e.target.closest(".opt");if(!b||lock)return;lock=true;var q=pool[i],j=+b.dataset.j,ok=j===q.a;if(ok)good(true);else bad();
+    $$(".opt",st).forEach(function(o,k){o.disabled=true;if(k===q.a)o.classList.add("good");else if(k===j)o.classList.add("badc");});
+    later(function(){i++;if(i>=pool.length)finish();else card();},800);}
+  st.addEventListener("click",onClick);setCleanup(function(){clearInterval(iv);st.removeEventListener("click",onClick);});card();
+}
+var GAMES={fill:gFill,tf:gTF,mc:gMC,match:gMatch,bonus:gBonus};
+
+/* ===== flow ===== */
+function openScene(id){cur=SCENES.filter(function(c){return c.id===id;})[0];openModal('<div class="brief">'+img(cur.slide,cur.num)+'</div><h2>Level '+cur.num+': '+cur.title+'</h2><p><b>'+cur.tag+'</b> · with '+cur.char+'</p><p><em>'+cur.flavor+'</em></p><p><b>Goal:</b> '+cur.obj+'</p><p><b>Tip:</b> '+cur.tip+'</p><p><button class="btn" data-act="start">START ▶</button> <button class="btn alt" data-act="map">BACK</button></p>',cur.color);}
+function startScene(){closeModal();runCleanup();run={score:0,miss:0,streak:0};$("#scene").style.setProperty("--c",cur.color);$("#stage").style.setProperty("--c",cur.color);$("#stitle").textContent="Level "+cur.num+": "+cur.title;show("scene");updateHUD();GAMES[cur.id]($("#stage"));}
+function toMap(){runCleanup();run=null;closeModal();updateHUD();renderMap();show("map");}
+function renderFinale(){runCleanup();closeModal();var tot=sumBest(),st=SCENES.reduce(function(s,c){return s+(save[c.id]?save[c.id].stars:0);},0),rank=tot<1000?"Coffee Newbie":tot<2000?"Central Perk Regular":tot<3000?"Apartment Hero":"Sitcom Legend";put($("#finale"),'<div class="hero">'+img("slide-014.jpg","F")+'<h1>That\'s a wrap!</h1></div><div class="panel" style="--c:#e6b032"><p class="rank">'+rank+'</p><p style="text-align:center">Total score <b>'+tot+'</b> · Stars <b>'+st+'/15</b> '+stars(Math.round(st/5))+'</p><table><thead><tr><th>Level</th><th>Stars</th><th>Best</th></tr></thead><tbody>'+SCENES.map(function(c){var s=save[c.id]||{stars:0,best:0};return '<tr><td>'+c.num+'. '+c.title+'</td><td>'+stars(s.stars)+'</td><td>'+s.best+'</td></tr>';}).join("")+'</tbody></table><p style="text-align:center"><button class="btn" data-act="reset">⏪ REWIND THE TAPE</button> <button class="btn alt" data-act="map">MAP</button></p></div>');show("finale");sfx.fanfare();spawnConfetti(80);}
+
+/* ===== handlers ===== */
+document.addEventListener("pointerdown",ac,{once:true});
+document.addEventListener("click",function(e){
+  var a=e.target.closest("[data-act]"),r=e.target.closest(".reel");
+  if(r){sfx.flip();openScene(r.dataset.id);return;}
+  if(!a)return;var act=a.dataset.act;sfx.click();
+  if(act==="map")toMap();
+  else if(act==="start")startScene();
+  else if(act==="replay"){closeModal();startScene();}
+  else if(act==="final")renderFinale();
+  else if(act==="reset"){save={};persist();run=null;updateHUD();renderMap();renderIntro();show("intro");toast("Tape rewound!");}
+});
+$("#sndBtn").addEventListener("click",function(){muted=!muted;try{localStorage.setItem(MKEY,muted?"1":"0");}catch(e){}renderSound();if(!muted)sfx.click();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if($("#modal").classList.contains("on"))closeModal();else if($("#scene").classList.contains("active"))toMap();}});
+window.addEventListener("load",function(){setTimeout(function(){var p=$("#pre");p.classList.add("up");setTimeout(function(){p.remove();},800);},900);});
+
+/* ===== init ===== */
+load();renderIntro();
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Assets referenced (place next to this file): slide-001.jpg, slide-003.jpg, slide-004.jpg, slide-005.jpg, slide-007.jpg, slide-012.jpg, slide-014.jpg -->
+</body>
+</html>
