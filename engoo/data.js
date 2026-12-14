@@ -4,6 +4,7 @@ const LESSONS = [
   { date: '2026-01-01', host: '', title: 'Priceless', url: './20260101-priceless/index.html' },
   { date: '2026-01-01', host: '', title: 'Love Actually', url: './20260101-love-actually/index.html' },
   { date: '2026-01-01', host: '', title: 'Mind Your Language-105', url: './20260101-mind-105/index.html' },
+  { date: '2026-01-01', host: '', title: 'Friends (S4E04)', url: './20260101-friends-404/index.html' },
   { date: '2026-04-29', host: 'Nkhala', title: 'Lesotho', url: './20260429-lesotho/index.html' },
   { date: '2026-05-02', host: 'Maddie', title: 'Titanic (1997)', url: './20260502-titanic/index.html' },
   { date: '2026-05-04', host: 'Jelena', title: 'Friends (S1E2-4)', url: './20260504-friends-s1e2-4/index.html' },
@@ -150,8 +151,8 @@ const LESSONS = [
   { date: '2026-12-10', host: 'Aditi', title: 'Friends (S4E01)', url: './20261210-friends-401/index.html' },
   { date: '2026-12-11', host: 'Renee', title: 'Friends (S4E02)', url: './20261211-friends-402/index.html' },
   { date: '2026-12-13', host: 'Jigna', title: 'Mauritius', url: './20261213-mauritius/index.html' },
-  { date: '2026-12-14', host: 'Ingrid', title: 'Friends (S4E03)', url: './20261214-friends-403/index.html' },
-  { date: '2026-12-15', host: '', title: 'Friends (S4E04)', url: './20261215-friends-404/index.html' },
+  { date: '2026-12-15', host: 'Katarina', title: 'Friends (S4E03)', url: './20261215-friends-403/index.html' },
+
 
 
 ];
