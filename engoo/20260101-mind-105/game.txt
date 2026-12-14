@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mind Your Language Vocab Arcade — "The Best Things in Life"</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Courier+Prime:wght@400;700&family=Nunito+Sans:wght@400;600;700;800&family=Righteous&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #faf3e4;
+      --bg-card: #fffdf9;
+      --bg-panel: #f1e6cf;
+      --ink: #2e2438;
+      --ink-muted: #685c75;
+      --accent-red: #d9433b;
+      --accent-teal: #2d7d7a;
+      --accent-gold: #e6a82e;
+      --accent-plum: #5c3c78;
+      --success: #22864c;
+      --success-bg: #e4f6eb;
+      --error: #c83228;
+      --error-bg: #fdeceb;
+      --border-ink: #2e2438;
+      --shadow-hard: 0 6px 0 #2e2438;
+      --shadow-sm: 0 3px 0 #2e2438;
+      --radius-card: 18px;
+      --radius-btn: 12px;
+      --font-display: "Righteous", Impact, sans-serif;
+      --font-mono: "Courier Prime", monospace;
+      --font-hand: "Caveat", cursive;
+      --font-body: "Nunito Sans", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* Warm paper grain & subtle texture layer */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      opacity: 0.055;
+      background-image:
+        radial-gradient(rgba(46, 36, 56, 0.45) 0.75px, transparent 0.75px),
+        linear-gradient(180deg, rgba(230, 168, 46, 0.08), rgba(45, 125, 122, 0.06));
+      background-size: 18px 18px, 100% 100%;
+    }
+
+    /* Preloader */
+    .preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: linear-gradient(155deg, #2e2438 0%, #463256 55%, #2d7d7a 100%);
+      color: #faf3e4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.35rem;
+      padding: 2rem;
+      text-align: center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    }
+
+    .preloader.is-exiting {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .preloader__badge {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(230, 168, 46, 0.2);
+      border: 1.5px solid var(--accent-gold);
+      color: #ffd573;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+    }
+
+    .preloader__title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3.35rem);
+      margin: 0;
+      letter-spacing: 0.02em;
+      text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .preloader__bar-track {
+      width: min(340px, 85vw);
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.18);
+      border: 2px solid #faf3e4;
+      overflow: hidden;
+    }
+
+    .preloader__bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent-red));
+      transition: width 0.25s ease;
+    }
+
+    .play-start-btn {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+      padding: 0.85rem 2.2rem;
+      border-radius: var(--radius-btn);
+      border: 3px solid #faf3e4;
+      background: var(--accent-gold);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .play-start-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .play-start-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .play-start-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* Fixed Arcade Header Console */
+    .hud-header {
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: var(--bg-card);
+      border-bottom: 3px solid var(--border-ink);
+      box-shadow: 0 4px 0 rgba(46, 36, 56, 0.12);
+      padding: 0.6rem 1rem;
+    }
+
+    .hud-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      color: var(--ink);
+      background: var(--bg-panel);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-logo:hover {
+      background: #e7d8b8;
+    }
+
+    .hud-progress-cells {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .hud-cell {
+      width: 24px;
+      height: 14px;
+      border-radius: 4px;
+      border: 2px solid var(--border-ink);
+      background: var(--bg-paper);
+      transition: background-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .hud-cell.is-done {
+      background: var(--success);
+    }
+
+    .hud-cell.is-current {
+      background: var(--accent-gold);
+      transform: scaleY(1.15);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-score-box {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: var(--ink);
+      color: var(--accent-gold);
+      padding: 0.4rem 0.8rem;
+      border-radius: var(--radius-btn);
+      border: 2px solid var(--border-ink);
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.85rem;
+      background: var(--bg-panel);
+      color: var(--ink);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      padding: 0.42rem 0.75rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: #e7d8b8;
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    /* Screens & Transitions */
+    .game-main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.75rem 1.15rem 4rem;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: screenFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes screenFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Shared Buttons & Cards */
+    .arcade-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 0.72rem 1.35rem;
+      border-radius: var(--radius-btn);
+      border: 2.5px solid var(--border-ink);
+      background: var(--accent-gold);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.14s ease, filter 0.15s ease, background-color 0.15s ease;
+    }
+
+    .arcade-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.03);
+    }
+
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .arcade-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .arcade-btn--teal {
+      background: var(--accent-teal);
+      color: #fffdf9;
+    }
+
+    .arcade-btn--red {
+      background: var(--accent-red);
+      color: #fffdf9;
+    }
+
+    .arcade-btn--ghost {
+      background: var(--bg-panel);
+      color: var(--ink);
+    }
+
+    /* Intro Screen */
+    .intro-hero {
+      background: var(--bg-card);
+      border: 3px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-hard);
+      padding: 2rem 1.75rem;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 1.75rem;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .intro-hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .intro-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-red);
+      margin-bottom: 0.5rem;
+    }
+
+    .intro-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.85rem, 3.8vw, 2.75rem);
+      line-height: 1.15;
+      margin: 0 0 0.85rem;
+    }
+
+    .intro-quote {
+      font-family: var(--font-hand);
+      font-size: 1.5rem;
+      color: var(--accent-plum);
+      margin: 0.5rem 0 1rem;
+    }
+
+    .intro-visual-card {
+      background: var(--bg-panel);
+      border: 2.5px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      padding: 0.75rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .intro-visual-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      border: 2px solid var(--border-ink);
+    }
+
+    /* Level Map Screen */
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .map-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+      margin: 0;
+    }
+
+    .reel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.35rem;
+    }
+
+    @media (max-width: 900px) {
+      .reel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 580px) {
+      .reel-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .reel-card {
+      background: var(--bg-card);
+      border: 3px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-hard);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .reel-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 0 var(--border-ink);
+    }
+
+    .reel-card:active {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 var(--border-ink);
+    }
+
+    .reel-card__thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: var(--bg-panel);
+      border-bottom: 2.5px solid var(--border-ink);
+      overflow: hidden;
+    }
+
+    .reel-card__thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .reel-card__num {
+      position: absolute;
+      top: 0.65rem;
+      left: 0.65rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 8px;
+      border: 2px solid var(--border-ink);
+      background: var(--accent-gold);
+      color: var(--ink);
+    }
+
+    .reel-card__body {
+      padding: 1rem 1.15rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      flex: 1;
+    }
+
+    .reel-card__tag {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent-teal);
+    }
+
+    .reel-card__title {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .reel-card__char {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .reel-card__stats {
+      margin-top: auto;
+      padding-top: 0.65rem;
+      border-top: 1.5px dashed #d6c8ad;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .finale-cta-banner {
+      margin-top: 2rem;
+      background: linear-gradient(120deg, #fff4d6 0%, #ffe6a8 100%);
+      border: 3px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-hard);
+      padding: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    /* Scene Screen */
+    .scene-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .scene-stage {
+      background: var(--bg-card);
+      border: 3px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-hard);
+      padding: 1.5rem;
+    }
+
+    .scene-banner {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 1.25rem;
+      align-items: center;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 720px) {
+      .scene-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scene-banner img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid var(--border-ink);
+    }
+
+    .scene-flavor {
+      font-family: var(--font-hand);
+      font-size: 1.4rem;
+      color: var(--accent-plum);
+      margin: 0.35rem 0 0;
+    }
+
+    /* Mechanic 1: Fill in the Blanks */
+    .blank-sentence-card {
+      background: #fcfaf4;
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      padding: 1.1rem;
+      margin-bottom: 1rem;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 110px;
+      padding: 0.15rem 0.65rem;
+      margin: 0 0.25rem;
+      border-radius: 8px;
+      border: 2px dashed var(--accent-teal);
+      background: #e9f6f5;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent-teal);
+      cursor: pointer;
+    }
+
+    .blank-slot.is-selected {
+      outline: 3px solid var(--accent-gold);
+      background: #fff3cc;
+    }
+
+    .blank-slot.is-filled {
+      border-style: solid;
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+      cursor: default;
+    }
+
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      padding: 1rem;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      margin-top: 1rem;
+    }
+
+    .word-chip {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      border: 2px solid var(--border-ink);
+      background: var(--bg-card);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--border-ink);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .word-chip:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: #fff2cc;
+    }
+
+    .word-chip:disabled {
+      opacity: 0.38;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    /* Mechanic 2 & 5: Timer & Cards */
+    .timer-bar-shell {
+      margin-bottom: 1.15rem;
+    }
+
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .timer-track {
+      height: 14px;
+      border-radius: 999px;
+      border: 2px solid var(--border-ink);
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent-teal);
+      transition: width 0.25s linear, background-color 0.25s ease;
+    }
+
+    .timer-fill.is-danger {
+      background: var(--error);
+      animation: timerFlash 0.55s infinite alternate;
+    }
+
+    @keyframes timerFlash {
+      from { opacity: 1; }
+      to { opacity: 0.35; }
+    }
+
+    .statement-box {
+      background: #fcfaf4;
+      border: 2.5px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      padding: 1.35rem;
+      margin-bottom: 1rem;
+    }
+
+    .tf-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 1rem;
+    }
+
+    .explanation-panel {
+      margin-top: 1rem;
+      padding: 1rem 1.15rem;
+      border-radius: var(--radius-btn);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-panel);
+    }
+
+    /* Mechanic 3: Multiple Choice */
+    .mc-options {
+      display: grid;
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+    }
+
+    .mc-option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: var(--radius-btn);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-card);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .mc-option-btn:hover:not(:disabled) {
+      background: #fff3cd;
+      transform: translateX(3px);
+    }
+
+    .mc-option-btn.is-correct {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .mc-option-btn.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    /* Mechanic 4: Match the Meaning */
+    .match-example {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      padding: 0.65rem 0.95rem;
+      margin-bottom: 1rem;
+    }
+
+    .match-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 1rem;
+    }
+
+    .match-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 640px) {
+      .match-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .match-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .match-item-btn {
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius-btn);
+      border: 2px solid var(--border-ink);
+      background: var(--bg-card);
+      font-family: var(--font-body);
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .match-item-btn:hover:not(:disabled) {
+      background: #fff4d4;
+    }
+
+    .match-item-btn.is-selected {
+      background: #ffe396;
+      outline: 3px solid var(--accent-plum);
+    }
+
+    .match-item-btn.is-matched {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+      cursor: default;
+    }
+
+    /* Shake & Pop Animations */
+    @keyframes arcadeShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .is-shaking {
+      animation: arcadeShake 0.36s ease;
+      background: var(--error-bg) !important;
+      border-color: var(--error) !important;
+      color: var(--error) !important;
+    }
+
+    .float-pop {
+      position: fixed;
+      z-index: 1500;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 8px;
+      border: 2px solid var(--border-ink);
+      background: var(--accent-gold);
+      color: var(--ink);
+      pointer-events: none;
+      animation: floatUpFade 0.85s ease forwards;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(0) scale(0.95); }
+      100% { opacity: 0; transform: translateY(-38px) scale(1.05); }
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1600;
+      background: rgba(46, 36, 56, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: min(560px, 100%);
+      background: var(--bg-card);
+      border: 3px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-hard);
+      padding: 1.65rem;
+      animation: screenFadeIn 0.25s ease;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      margin: 0 0 0.65rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.35rem;
+    }
+
+    /* Finale Screen */
+    .finale-card {
+      background: var(--bg-card);
+      border: 3px solid var(--border-ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-hard);
+      padding: 1.85rem;
+    }
+
+    .finale-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+
+    @media (max-width: 640px) {
+      .finale-summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .finale-stat-box {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-btn);
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .finale-stat-val {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      color: var(--accent-plum);
+    }
+
+    .finale-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: 0.95rem;
+    }
+
+    .finale-table th,
+    .finale-table td {
+      border: 2px solid var(--border-ink);
+      padding: 0.65rem 0.8rem;
+      text-align: left;
+    }
+
+    .finale-table th {
+      background: var(--bg-panel);
+      font-family: var(--font-mono);
+    }
+
+    /* Toast & Confetti */
+    .toast-stack {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 1800;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: 340px;
+    }
+
+    .toast-item {
+      background: var(--ink);
+      color: #faf3e4;
+      border: 2px solid var(--accent-gold);
+      border-radius: var(--radius-btn);
+      padding: 0.65rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      box-shadow: var(--shadow-sm);
+      animation: screenFadeIn 0.2s ease;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -14px;
+      width: 10px;
+      height: 16px;
+      z-index: 1900;
+      pointer-events: none;
+      animation: confettiFall 1.8s linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+    }
+
+    /* Focus & Reduced Motion */
+    :focus-visible {
+      outline: 3px solid var(--accent-red);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .preloader.is-exiting {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Preloader -->
+  <div class="preloader" id="preloader" role="dialog" aria-label="Game loading screen">
+    <span class="preloader__badge">ITV Evening Class Archive · Ep. 105</span>
+    <h1 class="preloader__title">Mind Your Language Vocab Arcade</h1>
+    <div class="preloader__bar-track" aria-hidden="true">
+      <div class="preloader__bar-fill" id="preloaderBar"></div>
+    </div>
+    <button type="button" class="play-start-btn" id="preloaderPlayBtn" disabled>
+      PLAY ▶
+    </button>
+  </div>
+
+  <!-- Fixed Header Console -->
+  <header class="hud-header" id="hudHeader">
+    <div class="hud-inner">
+      <button type="button" class="brand-logo" id="brandHomeBtn" aria-label="Return to intro screen">
+        <span>🎬 MYL ARCADE</span>
+      </button>
+
+      <div class="hud-progress-cells" id="hudProgressCells" aria-label="Level completion progress"></div>
+
+      <div class="hud-controls">
+        <div class="hud-score-box" id="hudScore" aria-live="polite">SCORE: 0</div>
+        <button type="button" class="hud-btn" id="hudMapBtn" aria-label="Open level map">
+          <i data-lucide="map"></i>
+          <span>MAP</span>
+        </button>
+        <button type="button" class="hud-btn" id="hudSoundBtn" aria-pressed="false" aria-label="Toggle sound effects">
+          <i data-lucide="volume-2"></i>
+          <span id="hudSoundLabel">SFX ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="game-main">
+    <!-- Screen 1: Intro -->
+    <section class="screen active" id="screen-intro" aria-label="Introduction">
+      <div class="intro-hero">
+        <div>
+          <div class="intro-kicker">Season 1, Episode 5 · "The Best Things in Life"</div>
+          <h2 class="intro-title">Decode British Idioms, Homophones & Classroom Chaos</h2>
+          <p>
+            Step into Mr. Brown's evening English class! From football pools that sound like puddles to marketing "free" offers and bank roleplays, tackle five distinct arcade mechanics in any order you choose.
+          </p>
+          <p class="intro-quote">"Even if you ask for a Swiss letter or look for football puddles, speaking is how fluency begins!"</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem;">
+            <button type="button" class="arcade-btn" id="introToMapBtn">
+              ENTER LEVEL MAP ▶
+            </button>
+          </div>
+        </div>
+        <div class="intro-visual-card">
+          <img
+            src="slide-001.jpg"
+            alt="Episode Spotlight: The Best Things in Life"
+            loading="eager"
+            onerror="handleAssetError(this, 'slide-001.jpg', 'ML')"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 2: Level Map -->
+    <section class="screen" id="screen-map" aria-label="Level map">
+      <div class="map-header">
+        <div>
+          <h2 class="map-title">Reel Select — Choose Any Scene</h2>
+          <p style="margin: 0.25rem 0 0; color: var(--ink-muted);">
+            All five scenes are open from the start. Play in any order and replay anytime to earn 3 stars.
+          </p>
+        </div>
+      </div>
+
+      <div class="reel-grid" id="reelGrid"></div>
+
+      <div class="finale-cta-banner" id="finaleBanner" hidden>
+        <div>
+          <strong style="font-family: var(--font-display); font-size: 1.3rem;">All 5 Scenes Completed!</strong>
+          <p style="margin: 0.25rem 0 0;">Claim your final rank and inspect your full episode scorecard.</p>
+        </div>
+        <button type="button" class="arcade-btn arcade-btn--red" id="openFinaleBtn">
+          OPEN FINALE 🏆
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 3: Scene / Mini-Game -->
+    <section class="screen" id="screen-scene" aria-label="Active scene mini-game">
+      <div class="scene-topbar">
+        <button type="button" class="arcade-btn arcade-btn--ghost" id="backToMapBtn">
+          ← BACK TO MAP
+        </button>
+        <div style="font-family: var(--font-mono); font-weight: 700;" id="sceneStreakBadge">
+          STREAK: 0 (x1)
+        </div>
+      </div>
+
+      <div class="scene-stage" id="sceneStage"></div>
+    </section>
+
+    <!-- Screen 4: Finale -->
+    <section class="screen" id="screen-finale" aria-label="Finale summary">
+      <div class="finale-card" id="finaleCard"></div>
+    </section>
+  </main>
+
+  <!-- Briefing & Level Results Modal -->
+  <div class="modal-backdrop" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog" tabindex="-1">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@latest" onerror="window.__lucideFailed=true;"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===== UTILITIES ===== */
+      const STORAGE_KEY = "myl_vocab_arcade_v1";
+      const $ = (sel, root = document) => root.querySelector(sel);
+      const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+      const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+          try {
+            window.lucide.createIcons();
+          } catch (_) {
+            /* ignore icon render issues */
+          }
+        }
+      }
+
+      function toast(message) {
+        const stack = $("#toastStack");
+        if (!stack) return;
+        const item = document.createElement("div");
+        item.className = "toast-item";
+        item.textContent = message;
+        stack.appendChild(item);
+        window.setTimeout(() => {
+          item.remove();
+        }, 2600);
+      }
+
+      function popFloat(text, x, y) {
+        const el = document.createElement("div");
+        el.className = "float-pop";
+        el.textContent = text;
+        el.style.left = `${clamp(x, 20, window.innerWidth - 110)}px`;
+        el.style.top = `${clamp(y, 20, window.innerHeight - 60)}px`;
+        document.body.appendChild(el);
+        window.setTimeout(() => el.remove(), 860);
+      }
+
+      function spawnConfetti() {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const colors = ["#d9433b", "#2d7d7a", "#e6a82e", "#5c3c78", "#22864c"];
+        for (let i = 0; i < 36; i++) {
+          const piece = document.createElement("div");
+          piece.className = "confetti-piece";
+          piece.style.left = `${Math.random() * 100}vw`;
+          piece.style.backgroundColor = colors[i % colors.length];
+          piece.style.animationDelay = `${Math.random() * 0.45}s`;
+          piece.style.borderRadius = i % 2 === 0 ? "2px" : "50%";
+          document.body.appendChild(piece);
+          window.setTimeout(() => piece.remove(), 2300);
+        }
+      }
+
+      /* ===== ASSET FALLBACK HANDLER ===== */
+      window.handleAssetError = function handleAssetError(imgEl, filename, initial = "ML") {
+        if (!imgEl || imgEl.dataset.fallbackApplied) return;
+        imgEl.dataset.fallbackApplied = "1";
+        console.warn("missing asset: " + filename);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2e2438"/><stop offset="100%" stop-color="#2d7d7a"/></linearGradient></defs><rect width="640" height="400" fill="url(#g)"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="#ffd573" font-family="sans-serif" font-size="78" font-weight="bold">${initial}</text><text x="50%" y="70%" dominant-baseline="middle" text-anchor="middle" fill="#faf3e4" font-family="monospace" font-size="22">${filename}</text></svg>`;
+        imgEl.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      };
+
+      /* ===== WEB AUDIO SYNTHESIZER ===== */
+      const soundEngine = (function () {
+        let ctx = null;
+        let muted = false;
+
+        function ensureCtx() {
+          if (muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              ctx = new AudioCtx();
+            }
+          }
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(freq = 440, dur = 0.14, type = "sine", vol = 0.12, when = 0) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const start = ac.currentTime + when;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        }
+
+        function noiseBurst(dur = 0.18, vol = 0.1) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const sampleCount = Math.max(1, Math.floor(ac.sampleRate * dur));
+          const buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buffer;
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(vol, ac.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+          src.connect(gain);
+          gain.connect(ac.destination);
+          src.start();
+        }
+
+        return {
+          initOnGesture() {
+            ensureCtx();
+          },
+          setMuted(val) {
+            muted = Boolean(val);
+          },
+          isMuted() {
+            return muted;
+          },
+          tone,
+          noiseBurst,
+          click() { tone(520, 0.06, "triangle", 0.08, 0); },
+          flip() { tone(380, 0.08, "sine", 0.08, 0); tone(580, 0.08, "sine", 0.07, 0.06); },
+          correct() { tone(587.33, 0.11, "triangle", 0.12, 0); tone(880, 0.18, "triangle", 0.12, 0.09); },
+          wrong() { tone(220, 0.16, "sawtooth", 0.1, 0); tone(165, 0.22, "sawtooth", 0.1, 0.12); },
+          match() { tone(660, 0.09, "sine", 0.11, 0); tone(990, 0.14, "sine", 0.11, 0.08); },
+          tick() { tone(760, 0.04, "square", 0.04, 0); },
+          cheer() {
+            noiseBurst(0.28, 0.09);
+            tone(523.25, 0.12, "triangle", 0.12, 0);
+            tone(659.25, 0.12, "triangle", 0.12, 0.1);
+            tone(783.99, 0.2, "triangle", 0.13, 0.2);
+          },
+          fanfare() {
+            tone(523.25, 0.14, "triangle", 0.13, 0);
+            tone(659.25, 0.14, "triangle", 0.13, 0.13);
+            tone(783.99, 0.14, "triangle", 0.13, 0.26);
+            tone(1046.5, 0.34, "triangle", 0.15, 0.39);
+            noiseBurst(0.25, 0.07);
+          }
+        };
+      })();
+
+      /* ===== GAME DATA CONSTANTS ===== */
+      const SCENES = [
+        {
+          id: "scene-1",
+          num: "01",
+          title: "Roleplay & Word Order Trap",
+          char: "Mr. Brown, Taro & Danielle",
+          color: "#2d7d7a",
+          slide: "slide-006.jpg",
+          tag: "Fill in the Blanks",
+          obj: "Complete everyday classroom and errand lines without falling into word-order or currency slips.",
+          tip: "Click a blank slot first, then click the matching word from the bank. Mistakes cost points!",
+          flavor: "A Swiss letter or thirty fives? Keep your order and numbers straight!"
+        },
+        {
+          id: "scene-2",
+          num: "02",
+          title: "Puddles vs. Pools & Myth Check",
+          char: "Ali & Mr. Brown",
+          color: "#d9433b",
+          slide: "slide-007.jpg",
+          tag: "True / False Reaction",
+          obj: "Judge statements about sound-alikes, greetings, and episode facts with a 600-second card timer.",
+          tip: "Use Left/Right arrow keys or click TRUE/FALSE, read the explanation, then press NEXT.",
+          flavor: "Don't let football pools turn into rain puddles!"
+        },
+        {
+          id: "scene-3",
+          num: "03",
+          title: "Marketing 'Free' & Idiom Logic",
+          char: "Jamila & Ranjeet",
+          color: "#5c3c78",
+          slide: "slide-008.jpg",
+          tag: "Multiple Choice",
+          obj: "Pick the sharpest interpretation of promotional labels, slang, and back-scratching idioms.",
+          tip: "One attempt per question—watch the character reaction after each answer.",
+          flavor: "Free inside, free trial, or buckshee—context tells the real story."
+        },
+        {
+          id: "scene-4",
+          num: "04",
+          title: "Vocabulary & Meaning Match",
+          char: "Evening Class Cast",
+          color: "#e6a82e",
+          slide: "slide-009.jpg",
+          tag: "Match the Meaning",
+          obj: "Pair six target words and expressions from the lesson with their accurate meanings.",
+          tip: "Click an English expression on the left, then click its meaning on the right.",
+          flavor: "Connect the idiom to its true meaning before the bell rings."
+        },
+        {
+          id: "scene-5",
+          num: "05",
+          title: "Grand Class Blitz",
+          char: "Inspector & All Students",
+          color: "#2e2438",
+          slide: "slide-010.jpg",
+          tag: "Timed Bonus Round",
+          obj: "Survive a 750-second mixed challenge covering homophones, roleplays, and collisions.",
+          tip: "Build a streak for higher multipliers before the timer flashes red!",
+          flavor: "Por favor, Nein, Watt, and Nine—stay sharp under pressure!"
+        }
+      ];
+
+      const FILL_BLANK_QUESTIONS = [
+        {
+          prompt: "Danielle asks for a",
+          after: "letter instead of saying a letter to Switzerland, showing word order matters.",
+          answer: "Swiss",
+          bank: ["Swiss", "buckshee", "puddles", "bloody"]
+        },
+        {
+          prompt: "Taro asks for thirty",
+          after: "at the bank when trying to get £30 in five-pound notes.",
+          answer: "fives",
+          bank: ["fives", "peas", "pools", "free"]
+        },
+        {
+          prompt: "Ali thinks he won the football",
+          after: ", which sounds like small pools of water on the ground.",
+          answer: "pools",
+          bank: ["pools", "Swiss", "bloody", "fives"]
+        },
+        {
+          prompt: "Jamila treats a magazine supplement as",
+          after: "(completely free) without checking promotional context.",
+          answer: "buckshee",
+          bank: ["buckshee", "peas", "fives", "pools"]
+        }
+      ];
+
+      const TF_STATEMENTS = [
+        {
+          statement: "In the episode, 'football pools' refers to a form of sports betting rather than puddles of rainwater.",
+          isTrue: true,
+          explanation: "Correct! The football pools involve sports betting, though the sound similarity with puddles sparks comedy."
+        },
+        {
+          statement: "Asking for 'thirty fives' at the bank for a £30 cheque is an exact match for £30.",
+          isTrue: false,
+          explanation: "False! Thirty five-pound notes equal £150, whereas £30 in fivers would be six five-pound notes."
+        },
+        {
+          statement: "The idiom 'I scratch your back, you scratch mine' describes a mutual exchange of favors.",
+          isTrue: true,
+          explanation: "True! It means doing a favor for someone in return for a favor, sometimes hinting at an informal deal."
+        },
+        {
+          statement: "In British marketing, words like 'free offer' and 'free trial' always mean zero conditions or context.",
+          isTrue: false,
+          explanation: "False! English marketing uses 'free' loosely as a modifier—context and terms always matter."
+        }
+      ];
+
+      const MC_QUESTIONS = [
+        {
+          question: "When Mr. Brown says 'Good evening, everyone,' why does Ranjeet say 'Good heaven!'?",
+          options: [
+            "He confuses a polite evening greeting with an exclamation of shock",
+            "He is checking the time on a wall clock",
+            "He is asking for a refund at the bank"
+          ],
+          correct: 0,
+          reaction: "Mr. Brown sighs with a smile: 'It's just a greeting, Ranjeet—no need for shock!'"
+        },
+        {
+          question: "What happens when foreign words like 'Por favor' or 'Nein' collide with English sound-alikes like 'Watt' and 'Nine'?",
+          options: [
+            "Everyone immediately agrees on the spelling",
+            "Names and meanings get hilariously misheard during questioning",
+            "The inspector switches to silent charades"
+          ],
+          correct: 1,
+          reaction: "The inspector blinks: 'Wait—is that a greeting, a number, or a surname?'"
+        },
+        {
+          question: "How is 'bloody' used in Ranjeet's line 'we are practically bloody brothers!'?",
+          options: [
+            "As a medical diagnosis",
+            "As a mild British intensifier for emphasis",
+            "As the name of a British coin"
+          ],
+          correct: 1,
+          reaction: "Ranjeet beams: 'Pure friendship emphasis, my friend!'"
+        }
+      ];
+
+      const MATCH_PAIRS = [
+        { id: "m1", word: "Football pools", meaning: "British sports-betting game on match outcomes" },
+        { id: "m2", word: "Buckshee", meaning: "Informal British slang for free of charge" },
+        { id: "m3", word: "Scratch your back", meaning: "Do a favor in exchange for another favor" },
+        { id: "m4", word: "Free trial", meaning: "Promotional test period with specific terms" },
+        { id: "m5", word: "Peas vs. P's", meaning: "Vegetables vs. pence (sound-alike context trap)" },
+        { id: "m6", word: "Swiss letter", meaning: "Word-order slip instead of 'a letter to Switzerland'" }
+      ];
+
+      const BONUS_QUESTIONS = [
+        {
+          question: "How many P's (pence) sound identical to a garden vegetable in Taro's joke?",
+          options: ["'P' sounds like 'pea'", "'P' sounds like 'pie'", "'P' sounds like 'pay'"],
+          correct: 0,
+          explain: "'P' (pence) and 'pea' are homophones—context tells you whether money or food is meant."
+        },
+        {
+          question: "What is the best way to learn a language according to the final slide?",
+          options: ["Memorize silently forever", "Speak and practice without fearing mistakes", "Skip everyday conversation"],
+          correct: 1,
+          explain: "Speaking builds real connection, and mistakes are a vital step toward fluency."
+        },
+        {
+          question: "In roleplay, how should Ali's line 'I am going to the bed' be tightened?",
+          options: ["'I am going to bed.'", "'I going to the bed.'", "'I bed going.'"],
+          correct: 0,
+          explain: "Dropping 'the' gives the natural phrase 'going to bed'."
+        },
+        {
+          question: "Why did Jamila run into trouble with promotional offers?",
+          options: ["She took marketing 'free' labels overly literally", "She forgot how to read numbers", "She refused to enter the shop"],
+          correct: 0,
+          explain: "Marketing uses 'free' as a modifier in phrases like 'free inside' and 'free trial'."
+        }
+      ];
+
+      /* ===== PERSISTENT STATE ===== */
+      const defaultState = {
+        score: 0,
+        muted: false,
+        levels: {}
+      };
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaultState, levels: {} };
+          const parsed = JSON.parse(raw);
+          return {
+            score: typeof parsed.score === "number" ? parsed.score : 0,
+            muted: Boolean(parsed.muted),
+            levels: parsed.levels && typeof parsed.levels === "object" ? parsed.levels : {}
+          };
+        } catch (_) {
+          return { ...defaultState, levels: {} };
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          /* ignore storage restrictions in private mode */
+        }
+      }
+
+      let state = loadState();
+      soundEngine.setMuted(state.muted);
+
+      /* ===== SCREEN & CLEANUP MANAGEMENT ===== */
+      let cleanupFn = null;
+      let currentSceneId = null;
+      let streak = 0;
+
+      function setCleanup(fn) {
+        if (typeof cleanupFn === "function") {
+          try {
+            cleanupFn();
+          } catch (_) {
+            /* ignore cleanup error */
+          }
+        }
+        cleanupFn = typeof fn === "function" ? fn : null;
+      }
+
+      function getMultiplier() {
+        return 1 + Math.floor(streak / 2) * 0.5;
+      }
+
+      function addPoints(basePts, clientX = window.innerWidth / 2, clientY = 120) {
+        const mult = getMultiplier();
+        const gained = Math.round(basePts * mult);
+        state.score = Math.max(0, state.score + gained);
+        saveState();
+        updateHUD();
+        popFloat(`+${gained}`, clientX, clientY);
+        return gained;
+      }
+
+      function penalizePoints(penalty, clientX = window.innerWidth / 2, clientY = 140) {
+        state.score = Math.max(0, state.score - penalty);
+        streak = 0;
+        saveState();
+        updateHUD();
+        popFloat(`-${penalty}`, clientX, clientY);
+      }
+
+      function showScreen(screenId) {
+        if (screenId !== "scene") {
+          setCleanup(null);
+          currentSceneId = null;
+        }
+        $$(".screen").forEach((sec) => {
+          sec.classList.toggle("active", sec.id === `screen-${screenId}`);
+        });
+        updateHUD();
+        refreshIcons();
+      }
+
+      /* ===== HUD & MAP RENDERERS ===== */
+      function updateHUD() {
+        const scoreEl = $("#hudScore");
+        if (scoreEl) {
+          scoreEl.textContent = `SCORE: ${state.score}`;
+        }
+        const streakBadge = $("#sceneStreakBadge");
+        if (streakBadge) {
+          streakBadge.textContent = `STREAK: ${streak} (x${getMultiplier().toFixed(1)})`;
+        }
+        const cellsWrap = $("#hudProgressCells");
+        if (cellsWrap) {
+          cellsWrap.innerHTML = SCENES.map((sc) => {
+            const done = Boolean(state.levels[sc.id] && state.levels[sc.id].completed);
+            const isCurr = currentSceneId === sc.id;
+            return `<span class="hud-cell ${done ? "is-done" : ""} ${isCurr ? "is-current" : ""}" title="${sc.title}"></span>`;
+          }).join("");
+        }
+      }
+
+      function renderSound() {
+        const btn = $("#hudSoundBtn");
+        const label = $("#hudSoundLabel");
+        const muted = soundEngine.isMuted();
+        if (btn) {
+          btn.setAttribute("aria-pressed", String(muted));
+        }
+        if (label) {
+          label.textContent = muted ? "MUTED" : "SFX ON";
+        }
+        if (btn) {
+          btn.innerHTML = `<i data-lucide="${muted ? "volume-x" : "volume-2"}"></i><span id="hudSoundLabel">${muted ? "MUTED" : "SFX ON"}</span>`;
+        }
+        refreshIcons();
+      }
+
+      function renderMap() {
+        const grid = $("#reelGrid");
+        if (!grid) return;
+
+        const cardsHtml = SCENES.map((sc) => {
+          const rec = state.levels[sc.id];
+          const starsCount = rec ? rec.stars : 0;
+          const bestScore = rec ? rec.bestScore : 0;
+          const starsDisplay = rec ? "★".repeat(starsCount) + "☆".repeat(Math.max(0, 3 - starsCount)) : "Not played";
+
+          return `
+            <button type="button" class="reel-card" data-scene-id="${sc.id}" aria-label="Scene ${sc.num}: ${sc.title}">
+              <div class="reel-card__thumb-wrap">
+                <img
+                  src="${sc.slide}"
+                  alt="${sc.title}"
+                  loading="eager"
+                  onerror="handleAssetError(this, '${sc.slide}', '${sc.num}')"
+                />
+                <span class="reel-card__num">REEL ${sc.num}</span>
+              </div>
+              <div class="reel-card__body">
+                <span class="reel-card__tag">${sc.tag}</span>
+                <h3 class="reel-card__title">${sc.title}</h3>
+                <p class="reel-card__char">${sc.char}</p>
+                <div class="reel-card__stats">
+                  <span>${starsDisplay}</span>
+                  <span>BEST: ${bestScore}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        grid.innerHTML = cardsHtml;
+
+        const allDone = SCENES.every((sc) => Boolean(state.levels[sc.id] && state.levels[sc.id].completed));
+        const banner = $("#finaleBanner");
+        if (banner) {
+          banner.hidden = !allDone;
+        }
+        refreshIcons();
+      }
+
+      /* ===== MODAL CONTROLLER ===== */
+      function openModal(title, bodyHtml, actionsSpec) {
+        const backdrop = $("#gameModal");
+        const titleEl = $("#modalTitle");
+        const bodyEl = $("#modalBody");
+        const actionsEl = $("#modalActions");
+        if (!backdrop || !titleEl || !bodyEl || !actionsEl) return;
+
+        titleEl.textContent = title;
+        bodyEl.innerHTML = bodyHtml;
+        actionsEl.innerHTML = actionsSpec
+          .map((act, idx) => `<button type="button" class="arcade-btn ${act.variant || ""}" data-modal-act="${idx}">${act.label}</button>`)
+          .join("");
+
+        backdrop.classList.add("is-open");
+        const dialog = $(".modal-dialog", backdrop);
+        if (dialog) dialog.focus();
+
+        const onActionClick = (ev) => {
+          const btn = ev.target.closest("[data-modal-act]");
+          if (!btn) return;
+          const idx = Number(btn.getAttribute("data-modal-act"));
+          closeModal();
+          if (actionsSpec[idx] && typeof actionsSpec[idx].onClick === "function") {
+            actionsSpec[idx].onClick();
+          }
+        };
+
+        const onKeyDown = (ev) => {
+          if (ev.key === "Escape") {
+            closeModal();
+          }
+        };
+
+        actionsEl.addEventListener("click", onActionClick, { once: true });
+        document.addEventListener("keydown", onKeyDown, { once: true });
+      }
+
+      function closeModal() {
+        const backdrop = $("#gameModal");
+        if (backdrop) {
+          backdrop.classList.remove("is-open");
+        }
+      }
+
+      function completeLevel(scene, levelPoints, mistakes) {
+        const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+        const prev = state.levels[scene.id];
+        const bestScore = prev ? Math.max(prev.bestScore, levelPoints) : levelPoints;
+        const bestStars = prev ? Math.max(prev.stars, stars) : stars;
+
+        state.levels[scene.id] = {
+          completed: true,
+          stars: bestStars,
+          bestScore
+        };
+        saveState();
+        renderMap();
+        updateHUD();
+
+        if (stars >= 2) {
+          spawnConfetti();
+          soundEngine.cheer();
+        } else {
+          soundEngine.fanfare();
+        }
+
+        openModal(
+          `Reel ${scene.num} Complete!`,
+          `
+            <p><strong>${scene.title}</strong></p>
+            <p>Earned Stars: <strong>${"★".repeat(stars)}${"☆".repeat(3 - stars)}</strong> (${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"})</p>
+            <p>Scene Score: <strong>${levelPoints}</strong> · Best Scene Score: <strong>${bestScore}</strong></p>
+          `,
+          [
+            {
+              label: "Replay Scene",
+              variant: "arcade-btn--ghost",
+              onClick: () => startSceneBriefing(scene.id)
+            },
+            {
+              label: "Back to Map",
+              variant: "arcade-btn--teal",
+              onClick: () => showScreen("map")
+            }
+          ]
+        );
+      }
+
+      /* ===== MINI-GAME ENGINES ===== */
+      function launchScene(scene) {
+        currentSceneId = scene.id;
+        streak = 0;
+        updateHUD();
+        showScreen("scene");
+
+        const stage = $("#sceneStage");
+        if (!stage) return;
+
+        const bannerHtml = `
+          <div class="scene-banner">
+            <img
+              src="${scene.slide}"
+              alt="${scene.title}"
+              loading="eager"
+              onerror="handleAssetError(this, '${scene.slide}', '${scene.num}')"
+            />
+            <div>
+              <span style="font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; color: var(--accent-red); text-transform: uppercase;">${scene.tag}</span>
+              <h2 style="font-family: var(--font-display); margin: 0.2rem 0;">${scene.title}</h2>
+              <div style="font-size: 0.9rem; font-weight: 700; color: var(--ink-muted);">${scene.char}</div>
+              <p class="scene-flavor">${scene.flavor}</p>
+            </div>
+          </div>
+          <div id="mechanicMount"></div>
+        `;
+        stage.innerHTML = bannerHtml;
+        const mount = $("#mechanicMount");
+
+        if (scene.id === "scene-1") {
+          runFillBlanks(scene, mount);
+        } else if (scene.id === "scene-2") {
+          runTrueFalse(scene, mount, TF_STATEMENTS, 600);
+        } else if (scene.id === "scene-3") {
+          runMultipleChoice(scene, mount);
+        } else if (scene.id === "scene-4") {
+          runMatchMeaning(scene, mount);
+        } else if (scene.id === "scene-5") {
+          runBonusBlitz(scene, mount, 750);
+        }
+      }
+
+      /* Mechanic 1: Fill in the Blanks */
+      function runFillBlanks(scene, mount) {
+        const items = shuffle(FILL_BLANK_QUESTIONS);
+        let selectedBlankIdx = 0;
+        let solvedCount = 0;
+        let mistakes = 0;
+        let levelPts = 0;
+
+        function render() {
+          const rowsHtml = items.map((q, idx) => {
+            const isDone = Boolean(q.solvedWord);
+            const isSel = !isDone && idx === selectedBlankIdx;
+            const slotText = isDone ? q.solvedWord : "______";
+            return `
+              <div class="blank-sentence-card">
+                <span>${idx + 1}. ${q.prompt}</span>
+                <button
+                  type="button"
+                  class="blank-slot ${isDone ? "is-filled" : ""} ${isSel ? "is-selected" : ""}"
+                  data-blank-idx="${idx}"
+                  ${isDone ? "disabled" : ""}
+                  aria-label="Blank ${idx + 1}: ${isDone ? q.solvedWord : "empty"}"
+                >${slotText}</button>
+                <span>${q.after}</span>
+              </div>
+            `;
+          }).join("");
+
+          const allBankWords = Array.from(new Set(items.flatMap((q) => q.bank)));
+          const chipsHtml = allBankWords.map((word) => {
+            const used = items.some((q) => q.solvedWord === word);
+            return `<button type="button" class="word-chip" data-bank-word="${word}" ${used ? "disabled" : ""}>${word}</button>`;
+          }).join("");
+
+          mount.innerHTML = `
+            <p><strong>Goal:</strong> Select a blank slot, then click a word from the bank.</p>
+            <div id="blankRows">${rowsHtml}</div>
+            <div class="word-bank" id="wordBank" role="group" aria-label="Word bank">${chipsHtml}</div>
+          `;
+        }
+
+        render();
+
+        const onClick = (ev) => {
+          const blankBtn = ev.target.closest("[data-blank-idx]");
+          if (blankBtn) {
+            soundEngine.click();
+            selectedBlankIdx = Number(blankBtn.getAttribute("data-blank-idx"));
+            render();
+            return;
+          }
+
+          const chipBtn = ev.target.closest("[data-bank-word]");
+          if (!chipBtn || chipBtn.disabled) return;
+          const targetQ = items[selectedBlankIdx];
+          if (!targetQ || targetQ.solvedWord) return;
+
+          const chosen = chipBtn.getAttribute("data-bank-word");
+          if (chosen === targetQ.answer) {
+            targetQ.solvedWord = chosen;
+            solvedCount += 1;
+            streak += 1;
+            const gained = addPoints(120, ev.clientX, ev.clientY);
+            levelPts += gained;
+            soundEngine.correct();
+            toast("Nice catch! Blank filled.");
+
+            const nextUnsolved = items.findIndex((q) => !q.solvedWord);
+            if (nextUnsolved !== -1) selectedBlankIdx = nextUnsolved;
+            render();
+
+            if (solvedCount === items.length) {
+              window.setTimeout(() => completeLevel(scene, levelPts, mistakes), 420);
+            }
+          } else {
+            mistakes += 1;
+            penalizePoints(35, ev.clientX, ev.clientY);
+            soundEngine.wrong();
+            chipBtn.classList.add("is-shaking");
+            window.setTimeout(() => chipBtn.classList.remove("is-shaking"), 380);
+            toast("Word bounced back! -35 pts");
+          }
+        };
+
+        mount.addEventListener("click", onClick);
+        setCleanup(() => mount.removeEventListener("click", onClick));
+      }
+
+      /* Mechanic 2: True / False Reaction (600s timer, arrows/Enter, NO auto-advance) */
+      function runTrueFalse(scene, mount, statements, secondsPerCard) {
+        let idx = 0;
+        let mistakes = 0;
+        let levelPts = 0;
+        let remaining = secondsPerCard;
+        let answeredCurrent = false;
+        let timerId = null;
+
+        function stopTimer() {
+          if (timerId !== null) {
+            window.clearInterval(timerId);
+            timerId = null;
+          }
+        }
+
+        function startTimer() {
+          stopTimer();
+          timerId = window.setInterval(() => {
+            if (answeredCurrent) return;
+            remaining -= 1;
+            if (remaining <= 10 && remaining > 0) soundEngine.tick();
+            updateTimerUI();
+            if (remaining <= 0) {
+              stopTimer();
+              handleAnswer(null, window.innerWidth / 2, 160);
+            }
+          }, 1000);
+        }
+
+        function updateTimerUI() {
+          const fill = $("#tfTimerFill", mount);
+          const txt = $("#tfTimerText", mount);
+          if (txt) txt.textContent = `TIME: ${remaining}s`;
+          if (fill) {
+            const pct = clamp((remaining / secondsPerCard) * 100, 0, 100);
+            fill.style.width = `${pct}%`;
+            fill.classList.toggle("is-danger", remaining <= 30);
+          }
+        }
+
+        function handleAnswer(userPick, cx, cy) {
+          if (answeredCurrent) return;
+          answeredCurrent = true;
+          stopTimer();
+
+          const item = statements[idx];
+          const isCorrect = userPick === item.isTrue;
+          if (isCorrect) {
+            streak += 1;
+            levelPts += addPoints(110, cx, cy);
+            soundEngine.correct();
+          } else {
+            mistakes += 1;
+            penalizePoints(30, cx, cy);
+            soundEngine.wrong();
+          }
+          renderCard();
+        }
+
+        function advanceNext() {
+          if (!answeredCurrent) return;
+          if (idx + 1 < statements.length) {
+            idx += 1;
+            answeredCurrent = false;
+            remaining = secondsPerCard;
+            renderCard();
+            startTimer();
+          } else {
+            completeLevel(scene, levelPts, mistakes);
+          }
+        }
+
+        function renderCard() {
+          const item = statements[idx];
+          const isLast = idx === statements.length - 1;
+          mount.innerHTML = `
+            <div class="timer-bar-shell">
+              <div class="timer-meta">
+                <span>CARD ${idx + 1} OF ${statements.length}</span>
+                <span id="tfTimerText">TIME: ${remaining}s</span>
+              </div>
+              <div class="timer-track">
+                <div class="timer-fill ${remaining <= 30 ? "is-danger" : ""}" id="tfTimerFill" style="width:${(remaining / secondsPerCard) * 100}%"></div>
+              </div>
+            </div>
+            <div class="statement-box">
+              <p style="font-size: 1.12rem; font-weight: 700; margin: 0;">${item.statement}</p>
+              <div class="tf-actions">
+                <button type="button" class="arcade-btn arcade-btn--teal" id="tfTrueBtn" ${answeredCurrent ? "disabled" : ""}>← TRUE</button>
+                <button type="button" class="arcade-btn arcade-btn--red" id="tfFalseBtn" ${answeredCurrent ? "disabled" : ""}>FALSE →</button>
+              </div>
+            </div>
+            ${
+              answeredCurrent
+                ? `
+                  <div class="explanation-panel" id="tfExplanation">
+                    <p style="margin: 0 0 0.85rem;">${item.explanation}</p>
+                    <button type="button" class="arcade-btn" id="tfNextBtn">${isLast ? "SEE RESULTS" : "NEXT ▶"}</button>
+                  </div>
+                `
+                : ""
+            }
+          `;
+        }
+
+        const onClick = (ev) => {
+          if (ev.target.closest("#tfTrueBtn")) {
+            handleAnswer(true, ev.clientX, ev.clientY);
+          } else if (ev.target.closest("#tfFalseBtn")) {
+            handleAnswer(false, ev.clientX, ev.clientY);
+          } else if (ev.target.closest("#tfNextBtn")) {
+            soundEngine.click();
+            advanceNext();
+          }
+        };
+
+        const onKey = (ev) => {
+          if (!answeredCurrent) {
+            if (ev.key === "ArrowLeft") {
+              ev.preventDefault();
+              handleAnswer(true, window.innerWidth * 0.35, 240);
+            } else if (ev.key === "ArrowRight") {
+              ev.preventDefault();
+              handleAnswer(false, window.innerWidth * 0.65, 240);
+            }
+          } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            soundEngine.click();
+            advanceNext();
+          }
+        };
+
+        renderCard();
+        startTimer();
+        mount.addEventListener("click", onClick);
+        document.addEventListener("keydown", onKey);
+
+        setCleanup(() => {
+          stopTimer();
+          mount.removeEventListener("click", onClick);
+          document.removeEventListener("keydown", onKey);
+        });
+      }
+
+      /* Mechanic 3: Multiple Choice (3 options, one attempt, character reaction) */
+      function runMultipleChoice(scene, mount) {
+        let qIdx = 0;
+        let mistakes = 0;
+        let levelPts = 0;
+        let locked = false;
+
+        function render() {
+          const q = MC_QUESTIONS[qIdx];
+          const optsHtml = q.options.map((opt, i) => `
+            <button type="button" class="mc-option-btn" data-mc-idx="${i}" ${locked ? "disabled" : ""}>${opt}</button>
+          `).join("");
+
+          mount.innerHTML = `
+            <div class="statement-box">
+              <div style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--accent-teal);">QUESTION ${qIdx + 1} / ${MC_QUESTIONS.length}</div>
+              <p style="font-size: 1.1rem; font-weight: 700; margin: 0.45rem 0 0;">${q.question}</p>
+              <div class="mc-options">${optsHtml}</div>
+            </div>
+            <div id="mcReactionMount"></div>
+          `;
+        }
+
+        render();
+
+        const onClick = (ev) => {
+          const btn = ev.target.closest("[data-mc-idx]");
+          if (!btn || locked) return;
+          locked = true;
+
+          const chosen = Number(btn.getAttribute("data-mc-idx"));
+          const q = MC_QUESTIONS[qIdx];
+          const allBtns = $$(".mc-option-btn", mount);
+
+          allBtns.forEach((b, idx) => {
+            b.disabled = true;
+            if (idx === q.correct) b.classList.add("is-correct");
+            else if (idx === chosen) b.classList.add("is-wrong", "is-shaking");
+          });
+
+          if (chosen === q.correct) {
+            streak += 1;
+            levelPts += addPoints(130, ev.clientX, ev.clientY);
+            soundEngine.correct();
+          } else {
+            mistakes += 1;
+            penalizePoints(35, ev.clientX, ev.clientY);
+            soundEngine.wrong();
+          }
+
+          const isLast = qIdx === MC_QUESTIONS.length - 1;
+          $("#mcReactionMount", mount).innerHTML = `
+            <div class="explanation-panel">
+              <p class="scene-flavor" style="margin: 0 0 0.75rem;">${q.reaction}</p>
+              <button type="button" class="arcade-btn" id="mcAdvanceBtn">${isLast ? "FINISH REEL" : "NEXT QUESTION ▶"}</button>
+            </div>
+          `;
+        };
+
+        const onAdvance = (ev) => {
+          if (!ev.target.closest("#mcAdvanceBtn")) return;
+          soundEngine.click();
+          if (qIdx + 1 < MC_QUESTIONS.length) {
+            qIdx += 1;
+            locked = false;
+            render();
+          } else {
+            completeLevel(scene, levelPts, mistakes);
+          }
+        };
+
+        mount.addEventListener("click", onClick);
+        mount.addEventListener("click", onAdvance);
+        setCleanup(() => {
+          mount.removeEventListener("click", onClick);
+          mount.removeEventListener("click", onAdvance);
+        });
+      }
+
+      /* Mechanic 4: Match the Meaning */
+      function runMatchMeaning(scene, mount) {
+        const rightItems = shuffle(MATCH_PAIRS);
+        let selectedWordId = null;
+        const matchedIds = new Set();
+        let attempts = 0;
+        let mistakes = 0;
+        let levelPts = 0;
+
+        function render() {
+          const leftHtml = MATCH_PAIRS.map((item) => {
+            const isMatched = matchedIds.has(item.id);
+            const isSel = selectedWordId === item.id;
+            return `<button type="button" class="match-item-btn ${isMatched ? "is-matched" : ""} ${isSel ? "is-selected" : ""}" data-match-side="left" data-match-id="${item.id}" ${isMatched ? "disabled" : ""}>${item.word}</button>`;
+          }).join("");
+
+          const rightHtml = rightItems.map((item) => {
+            const isMatched = matchedIds.has(item.id);
+            return `<button type="button" class="match-item-btn ${isMatched ? "is-matched" : ""}" data-match-side="right" data-match-id="${item.id}" ${isMatched ? "disabled" : ""}>${item.meaning}</button>`;
+          }).join("");
+
+          mount.innerHTML = `
+            <div class="match-example">Example: <strong>WORD · boasts</strong> → <strong>MEANING · proudly has</strong></div>
+            <div class="match-stats">
+              <span>PAIRS FOUND: ${matchedIds.size}/${MATCH_PAIRS.length}</span>
+              <span>ATTEMPTS: ${attempts}</span>
+            </div>
+            <div class="match-columns">
+              <div class="match-col" aria-label="English words">${leftHtml}</div>
+              <div class="match-col" aria-label="Meanings">${rightHtml}</div>
+            </div>
+          `;
+        }
+
+        render();
+
+        const onClick = (ev) => {
+          const btn = ev.target.closest("[data-match-side]");
+          if (!btn || btn.disabled) return;
+          const side = btn.getAttribute("data-match-side");
+          const id = btn.getAttribute("data-match-id");
+
+          if (side === "left") {
+            soundEngine.click();
+            selectedWordId = selectedWordId === id ? null : id;
+            render();
+            return;
+          }
+
+          if (!selectedWordId) {
+            toast("Pick a word on the left first.");
+            return;
+          }
+
+          attempts += 1;
+          if (selectedWordId === id) {
+            matchedIds.add(id);
+            selectedWordId = null;
+            streak += 1;
+            levelPts += addPoints(95, ev.clientX, ev.clientY);
+            soundEngine.match();
+            render();
+
+            if (matchedIds.size === MATCH_PAIRS.length) {
+              window.setTimeout(() => completeLevel(scene, levelPts, mistakes), 420);
+            }
+          } else {
+            mistakes += 1;
+            penalizePoints(25, ev.clientX, ev.clientY);
+            soundEngine.wrong();
+            btn.classList.add("is-shaking");
+            const prevWordBtn = $(`[data-match-side="left"][data-match-id="${selectedWordId}"]`, mount);
+            if (prevWordBtn) prevWordBtn.classList.add("is-shaking");
+            window.setTimeout(() => {
+              selectedWordId = null;
+              render();
+            }, 380);
+          }
+        };
+
+        mount.addEventListener("click", onClick);
+        setCleanup(() => mount.removeEventListener("click", onClick));
+      }
+
+      /* Mechanic 5: Timed Bonus Round (750s timer, mixed topics, streak x multiplier) */
+      function runBonusBlitz(scene, mount, totalSeconds) {
+        const pool = shuffle(BONUS_QUESTIONS);
+        let idx = 0;
+        let mistakes = 0;
+        let levelPts = 0;
+        let remaining = totalSeconds;
+        let timerId = null;
+
+        function stopTimer() {
+          if (timerId !== null) {
+            window.clearInterval(timerId);
+            timerId = null;
+          }
+        }
+
+        function render() {
+          const q = pool[idx];
+          const pct = clamp((remaining / totalSeconds) * 100, 0, 100);
+          const optsHtml = q.options.map((opt, i) => `
+            <button type="button" class="mc-option-btn" data-bonus-idx="${i}">${opt}</button>
+          `).join("");
+
+          mount.innerHTML = `
+            <div class="timer-bar-shell">
+              <div class="timer-meta">
+                <span>BONUS ROUND · ITEM ${idx + 1}/${pool.length}</span>
+                <span id="bonusTimerText">TIME: ${remaining}s</span>
+              </div>
+              <div class="timer-track">
+                <div class="timer-fill ${remaining <= 45 ? "is-danger" : ""}" id="bonusTimerFill" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="statement-box">
+              <p style="font-size: 1.12rem; font-weight: 700; margin: 0;">${q.question}</p>
+              <div class="mc-options">${optsHtml}</div>
+            </div>
+            <div id="bonusFeedback"></div>
+          `;
+        }
+
+        timerId = window.setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 10 && remaining > 0) soundEngine.tick();
+          const txt = $("#bonusTimerText", mount);
+          const fill = $("#bonusTimerFill", mount);
+          if (txt) txt.textContent = `TIME: ${remaining}s`;
+          if (fill) {
+            fill.style.width = `${clamp((remaining / totalSeconds) * 100, 0, 100)}%`;
+            fill.classList.toggle("is-danger", remaining <= 45);
+          }
+          if (remaining <= 0) {
+            stopTimer();
+            completeLevel(scene, levelPts, mistakes);
+          }
+        }, 1000);
+
+        render();
+
+        const onClick = (ev) => {
+          const btn = ev.target.closest("[data-bonus-idx]");
+          if (!btn) return;
+          const chosen = Number(btn.getAttribute("data-bonus-idx"));
+          const q = pool[idx];
+
+          if (chosen === q.correct) {
+            streak += 1;
+            levelPts += addPoints(140, ev.clientX, ev.clientY);
+            soundEngine.correct();
+            $("#bonusFeedback", mount).innerHTML = `<div class="explanation-panel" style="background:var(--success-bg);color:var(--success);font-weight:700;">${q.explain}</div>`;
+          } else {
+            mistakes += 1;
+            penalizePoints(30, ev.clientX, ev.clientY);
+            soundEngine.wrong();
+            btn.classList.add("is-shaking");
+            $("#bonusFeedback", mount).innerHTML = `<div class="explanation-panel" style="background:var(--error-bg);color:var(--error);font-weight:700;">${q.explain}</div>`;
+          }
+
+          window.setTimeout(() => {
+            if (idx + 1 < pool.length) {
+              idx += 1;
+              render();
+            } else {
+              stopTimer();
+              completeLevel(scene, levelPts, mistakes);
+            }
+          }, 750);
+        };
+
+        mount.addEventListener("click", onClick);
+        setCleanup(() => {
+          stopTimer();
+          mount.removeEventListener("click", onClick);
+        });
+      }
+
+      /* ===== BRIEFING & FINALE ===== */
+      function startSceneBriefing(sceneId) {
+        const scene = SCENES.find((s) => s.id === sceneId);
+        if (!scene) return;
+        soundEngine.click();
+        openModal(
+          `Reel ${scene.num}: ${scene.title}`,
+          `
+            <p><strong>Mechanic:</strong> ${scene.tag}</p>
+            <p><strong>Objective:</strong> ${scene.obj}</p>
+            <p><strong>Tip:</strong> ${scene.tip}</p>
+          `,
+          [
+            { label: "Cancel", variant: "arcade-btn--ghost", onClick: () => {} },
+            { label: "Start Scene ▶", variant: "arcade-btn--teal", onClick: () => launchScene(scene) }
+          ]
+        );
+      }
+
+      function computeRank(totalScore) {
+        if (totalScore >= 1600) return "Evening Class Honorary Scholar";
+        if (totalScore >= 1000) return "Seasoned London Commuter";
+        if (totalScore >= 500) return "Curious Phrasebook Explorer";
+        return "Freshman Evening Learner";
+      }
+
+      function renderFinale() {
+        const card = $("#finaleCard");
+        if (!card) return;
+
+        let totalStars = 0;
+        const rowsHtml = SCENES.map((sc) => {
+          const rec = state.levels[sc.id] || { stars: 0, bestScore: 0, completed: false };
+          totalStars += rec.stars;
+          return `
+            <tr>
+              <td>Reel ${sc.num}: ${sc.title}</td>
+              <td>${sc.tag}</td>
+              <td>${"★".repeat(rec.stars)}${"☆".repeat(Math.max(0, 3 - rec.stars))}</td>
+              <td>${rec.bestScore}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const rank = computeRank(state.score);
+        card.innerHTML = `
+          <div class="intro-kicker">Episode 105 Complete</div>
+          <h2 class="intro-title" style="margin-bottom: 0.4rem;">Grand Finale Scorecard</h2>
+          <p style="margin: 0; color: var(--ink-muted);">Rank achieved: <strong>${rank}</strong></p>
+
+          <div class="finale-summary-grid">
+            <div class="finale-stat-box">
+              <div style="font-family: var(--font-mono); font-size: 0.8rem;">TOTAL SCORE</div>
+              <div class="finale-stat-val">${state.score}</div>
+            </div>
+            <div class="finale-stat-box">
+              <div style="font-family: var(--font-mono); font-size: 0.8rem;">TOTAL STARS</div>
+              <div class="finale-stat-val">${totalStars} / ${SCENES.length * 3}</div>
+            </div>
+            <div class="finale-stat-box">
+              <div style="font-family: var(--font-mono); font-size: 0.8rem;">RANK</div>
+              <div class="finale-stat-val" style="font-size: 1.15rem; margin-top: 0.35rem;">${rank}</div>
+            </div>
+          </div>
+
+          <table class="finale-table">
+            <thead>
+              <tr>
+                <th>Scene</th>
+                <th>Mechanic</th>
+                <th>Stars</th>
+                <th>Best Score</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem;">
+            <button type="button" class="arcade-btn arcade-btn--ghost" id="finaleBackMapBtn">← BACK TO MAP</button>
+            <button type="button" class="arcade-btn arcade-btn--red" id="rewindTapeBtn">REWIND THE TAPE ↺</button>
+          </div>
+        `;
+      }
+
+      /* ===== GLOBAL EVENT LISTENERS ===== */
+      document.addEventListener("pointerdown", () => {
+        soundEngine.initOnGesture();
+      }, { once: true });
+
+      $("#brandHomeBtn").addEventListener("click", () => {
+        soundEngine.click();
+        showScreen("intro");
+      });
+
+      $("#introToMapBtn").addEventListener("click", () => {
+        soundEngine.click();
+        renderMap();
+        showScreen("map");
+      });
+
+      $("#hudMapBtn").addEventListener("click", () => {
+        soundEngine.click();
+        renderMap();
+        showScreen("map");
+      });
+
+      $("#backToMapBtn").addEventListener("click", () => {
+        soundEngine.click();
+        renderMap();
+        showScreen("map");
+      });
+
+      $("#hudSoundBtn").addEventListener("click", () => {
+        soundEngine.initOnGesture();
+        const nextMuted = !soundEngine.isMuted();
+        soundEngine.setMuted(nextMuted);
+        state.muted = nextMuted;
+        saveState();
+        renderSound();
+        if (!nextMuted) soundEngine.click();
+        toast(nextMuted ? "Sound muted." : "Sound enabled.");
+      });
+
+      $("#reelGrid").addEventListener("click", (ev) => {
+        const card = ev.target.closest("[data-scene-id]");
+        if (!card) return;
+        startSceneBriefing(card.getAttribute("data-scene-id"));
+      });
+
+      $("#openFinaleBtn").addEventListener("click", () => {
+        soundEngine.fanfare();
+        renderFinale();
+        showScreen("finale");
+      });
+
+      $("#finaleCard").addEventListener("click", (ev) => {
+        if (ev.target.closest("#finaleBackMapBtn")) {
+          soundEngine.click();
+          renderMap();
+          showScreen("map");
+        } else if (ev.target.closest("#rewindTapeBtn")) {
+          soundEngine.click();
+          state = { score: 0, muted: soundEngine.isMuted(), levels: {} };
+          saveState();
+          updateHUD();
+          renderMap();
+          toast("Tape rewound! All progress reset.");
+          showScreen("map");
+        }
+      });
+
+      /* ===== PRELOADER SEQUENCE ===== */
+      const barEl = $("#preloaderBar");
+      const playBtn = $("#preloaderPlayBtn");
+      const preloaderEl = $("#preloader");
+
+      window.setTimeout(() => {
+        if (barEl) barEl.style.width = "100%";
+        if (playBtn) playBtn.disabled = false;
+      }, 260);
+
+      if (playBtn && preloaderEl) {
+        playBtn.addEventListener("click", () => {
+          soundEngine.initOnGesture();
+          soundEngine.click();
+          preloaderEl.classList.add("is-exiting");
+          window.setTimeout(() => {
+            preloaderEl.style.display = "none";
+          }, 680);
+        });
+      }
+
+      /* ===== INITIAL BOOTSTRAP ===== */
+      updateHUD();
+      renderMap();
+      renderSound();
+      refreshIcons();
+    })();
+  </script>
+
+  <!-- Referenced Local Assets: slide-001.jpg, slide-006.jpg, slide-007.jpg, slide-008.jpg, slide-009.jpg, slide-010.jpg -->
+</body>
+</html>
