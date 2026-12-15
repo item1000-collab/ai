@@ -39,7 +39,7 @@ const sections = [
             "myl-104-en-sum.html"
             "myl-105-enru.html",
             "myl-105-enru-sum.html",
-            "myl-105-en-sum.html"
+            "myl-105-en-sum.html",
         ]
     },
     {
@@ -47,14 +47,14 @@ const sections = [
         files: [
             "db-20261204-so-exp-enru.html",
             "db-20261204-so-exp-enru-sum.html",
-            "db-20261204-so-exp-en-sum.html"
+            "db-20261204-so-exp-en-sum.html",
         ]
     },
     {
         title: "Others",
         files: [
             "american-graffiti-enru-sum.html",
-            "american-graffiti-en-sum.html"
+            "american-graffiti-en-sum.html",
         ]
     }
 ];
