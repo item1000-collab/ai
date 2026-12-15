@@ -37,6 +37,9 @@ const sections = [
             "myl-104-enru.html",
             "myl-104-enru-sum.html",
             "myl-104-en-sum.html"
+            "myl-105-enru.html",
+            "myl-105-enru-sum.html",
+            "myl-105-en-sum.html"
         ]
     },
     {
