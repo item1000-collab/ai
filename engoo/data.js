@@ -152,6 +152,7 @@ const LESSONS = [
   { date: '2026-12-11', host: 'Renee', title: 'Friends (S4E02)', url: './20261211-friends-402/index.html' },
   { date: '2026-12-13', host: 'Jigna', title: 'Mauritius', url: './20261213-mauritius/index.html' },
   { date: '2026-12-15', host: 'Katarina', title: 'Friends (S4E03)', url: './20261215-friends-403/index.html' },
+  { date: '2026-12-16', host: 'Katarina', title: 'Vincent Starry-Starry-Night', url: './20261215-vincent-starry-starry-night/index.html' },
 
 
 
