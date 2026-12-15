@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends Vocab Arcade — The One with Joey’s New Girlfriend</title>
+<style>
+:root{--paper:#FAF3E4;--ink:#2E2438;--red:#D9433B;--teal:#3E8E8C;--yel:#F2B33D;--ok:#2e9d5b;--bad:#D9433B;--sh:0 5px 0 var(--ink)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .14 0 0 0 0 .2 0 0 0 .07 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");color:var(--ink);font:17px/1.5 Georgia,'Times New Roman',serif;padding-top:64px}
+button{font:700 1rem Georgia,serif;color:var(--ink);cursor:pointer}
+button:focus-visible,.reel:focus-visible{outline:4px solid var(--teal);outline-offset:3px}
+.btn{background:var(--yel);border:3px solid var(--ink);border-radius:14px;padding:10px 20px;box-shadow:var(--sh);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.alt{background:#fff}.btn.red{background:var(--red);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+#pre{position:fixed;inset:0;z-index:100;background:var(--ink);color:var(--yel);display:grid;place-items:center;font:900 3rem 'Courier New',monospace;transition:transform .7s ease-in}
+#pre.out{transform:translateY(-100%)}
+#pre span{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+header{position:fixed;top:0;left:0;right:0;height:64px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:14px;padding:0 14px;z-index:50;border-bottom:4px solid var(--yel)}
+.brand{font:900 1.1rem 'Courier New',monospace;color:var(--yel);margin-right:auto}
+#prog{display:flex;gap:6px}
+#prog i{width:14px;height:14px;border:2px solid var(--paper);border-radius:3px}
+#prog i.on{background:var(--yel);border-color:var(--yel)}
+.score{font:700 1rem 'Courier New',monospace}
+.hb{background:var(--paper);border:2px solid var(--paper);border-radius:10px;padding:4px 10px}
+.screen{display:none;max-width:1000px;margin:0 auto;padding:20px}
+.screen.active{display:block;animation:in .5s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.hero{text-align:center;padding:30px 10px}
+.hero h1{font:900 clamp(2rem,6vw,3.4rem)/1.1 Georgia,serif;margin:.2em 0}
+.hero .couch{font-size:4rem}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.reel{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:var(--sh);padding:10px;text-align:left;cursor:pointer;display:block;width:100%}
+.reel:hover{transform:translateY(-3px)}
+.reel img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:2px solid var(--ink);display:block}
+.reel .num{font:900 .8rem 'Courier New',monospace;color:var(--c)}
+.reel h3{margin:.2em 0;font-size:1.15rem}
+.stars{color:var(--yel);-webkit-text-stroke:1px var(--ink);letter-spacing:2px}
+.panel{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:var(--sh);padding:18px;margin:14px 0}
+.bar{height:14px;background:#ddd;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);width:100%}
+.bar.hot i{background:var(--red);animation:blink .5s steps(2) infinite}
+.sent{font-size:1.2rem;margin:.8em 0}
+.blank{display:inline-block;min-width:130px;border-bottom:3px dashed var(--ink);text-align:center;background:#fff6d8;cursor:pointer;padding:0 6px;font-weight:700}
+.blank.sel{background:var(--yel)}.blank.done{border-bottom:3px solid var(--ok);color:var(--ok);cursor:default}
+.bank{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.chip{background:#fff;border:3px solid var(--ink);border-radius:10px;padding:6px 14px;box-shadow:0 3px 0 var(--ink)}
+.chip.used{opacity:.3;pointer-events:none}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.opt{flex:1 1 200px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px;text-align:left;box-shadow:0 3px 0 var(--ink)}
+.opt.right,.m.lock{background:#d8f3e2;border-color:var(--ok)}
+.opt.wrong,.m.bad{background:#fbdcdc;border-color:var(--bad)}
+.fb{margin-top:12px;padding:10px 14px;border-left:6px solid var(--teal);background:#eef7f6}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.cols{grid-template-columns:1fr}}
+.m{width:100%;margin:5px 0;padding:10px;background:#fff;border:3px solid var(--ink);border-radius:10px;text-align:left}
+.m.sel{background:var(--yel)}
+.ex{font:.9rem 'Courier New',monospace;background:#fff6d8;border:2px dashed var(--ink);padding:6px 10px;border-radius:8px}
+.tag{font:700 .8rem 'Courier New',monospace;color:var(--teal)}
+#modal{position:fixed;inset:0;background:rgba(46,36,56,.75);z-index:80;display:none;place-items:center;padding:16px}
+#modal.on{display:grid}
+#modal .box{background:var(--paper);border:4px solid var(--ink);border-radius:18px;max-width:480px;width:100%;padding:22px;text-align:center;box-shadow:var(--sh);animation:in .3s}
+#modal img{width:100%;border-radius:10px;border:3px solid var(--ink)}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:90}
+.toast{background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:10px;margin-top:6px;animation:in .3s}
+.pf{position:fixed;z-index:95;font:900 1.4rem 'Courier New',monospace;pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.cf{position:fixed;top:-10px;width:10px;height:14px;z-index:96;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:2px solid var(--ink);padding:6px;text-align:left}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre"><span>PLAY ▶</span></div>
+<header>
+  <div class="brand">📼 FRIENDS VOCAB ARCADE</div>
+  <div id="prog" aria-label="Level progress"></div>
+  <div class="score">SCORE <span id="hs">0</span></div>
+  <button class="hb" id="bSound" aria-label="Toggle sound">🔊</button>
+  <button class="hb" id="bMap" aria-label="Go to level map">🗺️</button>
+</header>
+
+<section class="screen active" id="s-intro">
+  <div class="hero"><div class="couch">🛋️☕</div>
+  <h1>The One with Joey’s New Girlfriend</h1>
+  <p>Five reels of vocabulary, idioms and trouble at Central Perk. Play the levels in any order you like.</p>
+  <button class="btn" id="bStart">▶ ENTER CENTRAL PERK</button></div>
+</section>
+<section class="screen" id="s-map">
+  <h2>🎞️ Choose a reel</h2>
+  <div class="map" id="map"></div>
+  <p style="text-align:center"><button class="btn red" id="bFinale" hidden>🎬 SEE THE FINALE</button></p>
+</section>
+<section class="screen" id="s-scene">
+  <button class="btn alt" id="bBack">◀ Back to map</button>
+  <div id="sceneHead"></div>
+  <div id="play"></div>
+</section>
+<section class="screen" id="s-finale"><div id="fin"></div></section>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const refreshIcons=()=>{};
+function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;$("#toasts").appendChild(d);setTimeout(()=>d.remove(),2200);}
+function popFloat(t,x,y,c){const d=document.createElement("div");d.className="pf";d.textContent=t;d.style.left=x+"px";d.style.top=y+"px";d.style.color=c||"#2e9d5b";document.body.appendChild(d);setTimeout(()=>d.remove(),1000);}
+function spawnConfetti(){const cols=["#D9433B","#3E8E8C","#F2B33D","#2E2438"];let h="";for(let i=0;i<40;i++)h+='<i class="cf" style="left:'+Math.random()*100+'vw;background:'+cols[i%4]+';animation-delay:'+Math.random()*.8+'s"></i>';const w=document.createElement("div");w.innerHTML=h;while(w.firstChild)document.body.appendChild(w.firstChild);setTimeout(()=>$$(".cf").forEach(e=>e.remove()),3200);}
+
+/* ===== save state ===== */
+const KEY="friendsArcade_v1";
+let save={lv:{},mute:false};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&typeof r==="object")save=Object.assign(save,r);}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
+
+/* ===== sound (Web Audio, no files) ===== */
+let AC=null;
+const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;};
+function tone(f,d,type,v,w){if(save.mute)return;const c=ac();if(!c)return;const t=c.currentTime+(w||0),o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.15,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02);}
+function noiseBurst(d,v){if(save.mute)return;const c=ac();if(!c)return;const n=c.sampleRate*d,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.1;s.buffer=b;s.connect(g);g.connect(c.destination);s.start();}
+const SFX={click:()=>tone(520,.06,"square",.07),flip:()=>tone(300,.08,"triangle",.1),correct:()=>{tone(660,.1,"triangle",.15);tone(880,.15,"triangle",.15,.1);},wrong:()=>tone(150,.3,"sawtooth",.12),match:()=>{tone(523,.1,"sine",.15);tone(784,.18,"sine",.15,.1);},fanfare:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.25,"triangle",.15,i*.14));},tick:()=>tone(900,.03,"square",.04),cheer:()=>noiseBurst(.8,.12)};
+document.addEventListener("pointerdown",()=>ac(),{once:true});
+
+/* ===== data ===== */
+const SCENES=[
+{id:"fill",num:1,title:"Chandler’s Secret",char:"Chandler",color:"#D9433B",slide:"slide-003.jpg",tag:"FILL IN THE BLANKS",obj:"Fill each blank with the right word. Wrong words bounce back and cost points.",tip:"Click a blank first, then a word.",flavor:"Chandler has a secret, and it is not a small one."},
+{id:"tf",num:2,title:"The Jealousy War",char:"Monica",color:"#6a3d9a",slide:"slide-006.jpg",tag:"REAL OR DELUSION",obj:"Decide if each statement is REAL or a DELUSION. Read each explanation, then press NEXT.",tip:"Use the arrow keys: left for REAL, right for DELUSION.",flavor:"Ross and Rachel are bickering again."},
+{id:"mc",num:3,title:"Out on a Limb",char:"Chandler",color:"#3E8E8C",slide:"slide-004.jpg",tag:"MULTIPLE CHOICE",obj:"Pick the best meaning. You get one attempt per question.",tip:"Think about the cartoon pictures.",flavor:"Idioms are tricky, but Chandler has plenty of practice."},
+{id:"match",num:4,title:"The Sexy Cold",char:"Phoebe",color:"#c28a00",slide:"slide-007.jpg",tag:"MATCH THE MEANING",obj:"Click a word, then click its meaning. Find all 6 pairs.",tip:"Wrong picks cost an attempt.",flavor:"Phoebe wants her cold back."},
+{id:"bonus",num:5,title:"Central Perk Rush",char:"Everyone",color:"#12805f",slide:"slide-012.jpg",tag:"TIMED BONUS",obj:"Answer as many questions as you can before the timer ends. Streaks multiply points.",tip:"The timer flashes red near the end.",flavor:"The whole gang is watching."}
+];
+const FILL=[
+{t:"Chandler feels an intense __ for his best friend’s new girlfriend.",a:"infatuation"},
+{t:"Chandler has to __ that he hates Kathy to keep his secret.",a:"pretend"},
+{t:"Chandler feels __ about betraying his roommate’s trust.",a:"guilty"}];
+const FILL_DECOYS=["hoarse","deliberately","bickering"];
+const TF=[
+{s:"Ross had a highly successful romantic date with Amanda.",a:false,e:"DELUSION. Amanda used him as a babysitter for her son Tommy and gave him a $10 tip."},
+{s:"Josh stole money from Rachel’s purse and a bracelet from Monica.",a:true,e:"REAL. The date Rachel bragged about backfired badly."},
+{s:"Chandler pretended to hate Kathy to keep his secret.",a:true,e:"REAL. He pretended so that Joey would not learn about his infatuation."},
+{s:"Phoebe brought Monica chicken soup.",a:false,e:"DELUSION. Phoebe does not eat meat, so it was just noodle water."},
+{s:"Ross’s fist-banging gesture was invented when he and Monica were children.",a:true,e:"REAL. They used it to trick their parents, which shows how childish the jealousy war is."}];
+const MC=[
+{q:"What does “out on a limb” mean?",o:["Putting yourself in a risky or vulnerable situation","Climbing a tree","Being very tired"],a:0,e:"Chandler says it while talking to Kathy."},
+{q:"What does “get shot down” mean?",o:["To win a prize","To be rejected by someone you like romantically","To fall asleep"],a:1,e:"Chandler expects it when he asks a beautiful woman out."},
+{q:"What is “Operation: Jealousy”?",o:["A hospital visit","A cooking plan","A deliberate plan to make someone envious"],a:2,e:"Ross and Rachel run it with their new dates."}];
+const MATCH=[["hoarse","sounding rough and harsh"],["vegetarianism","not eating meat"],["deliberately","on purpose"],["gesture","a movement that expresses meaning"],["snipe","make a sly, petty verbal attack"],["bickering","arguing about unimportant things"]];
+const BONUS=[
+{q:"Infatuation is…",o:["a short-lived intense passion","a long friendship","a soup"],a:0},
+{q:"To pretend means to…",o:["act as if something false is true","tell the whole truth","forget"],a:0},
+{q:"Guilty means feeling bad because you…",o:["won a prize","did something wrong","are hungry"],a:1},
+{q:"Who yelled at Ross and Rachel to stop?",o:["Phoebe","Gunther","Monica"],a:2},
+{q:"A hoarse voice sounds…",o:["rough and harsh","silent","loud and clear"],a:0},
+{q:"Deliberately means…",o:["by accident","on purpose","slowly"],a:1},
+{q:"Ross’s date Amanda is…",o:["a single mother","a soccer player","a singer"],a:0},
+{q:"Josh wore a shirt from…",o:["Harvard","NYU soccer","a coffee shop"],a:1},
+{q:"A gesture is…",o:["a body movement that expresses meaning","a type of soup","a quarrel"],a:0}];
+
+/* ===== cleanup ===== */
+let cleanupFn=null,timers=[];
+function setCleanup(fn){cleanupFn=fn;}
+function every(fn,ms){const id=setInterval(fn,ms);timers.push(id);return id;}
+function runCleanup(){timers.forEach(clearInterval);timers=[];if(cleanupFn){try{cleanupFn();}catch(e){}cleanupFn=null;}}
+
+/* ===== render helpers ===== */
+function imgTag(src,ini,col){const fb="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="g"><stop offset="0" stop-color="'+col+'"/><stop offset="1" stop-color="#2E2438"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><text x="160" y="110" font-size="70" fill="#fff" text-anchor="middle" font-family="Georgia">'+ini+'</text></svg>');
+return '<img src="'+src+'" alt="Scene illustration" loading="eager" data-f="'+src+'" data-fb="'+fb+'" onerror="this.onerror=null;console.warn(\'missing asset: \'+this.dataset.f);this.src=this.dataset.fb">';}
+function showScreen(n){$$(".screen").forEach(s=>s.classList.remove("active"));$("#s-"+n).classList.add("active");window.scrollTo(0,0);}
+function modal(h){$("#mbox").innerHTML=h;$("#modal").classList.add("on");const b=$("#mbox button");if(b)b.focus();}
+function closeModal(){$("#modal").classList.remove("on");}
+const rec=id=>save.lv[id]||{stars:0,best:0};
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+const total=()=>SCENES.reduce((s,c)=>s+rec(c.id).best,0);
+const doneCount=()=>SCENES.filter(c=>rec(c.id).stars>0).length;
+
+/* ===== HUD and map ===== */
+function updateHUD(){$("#hs").textContent=total();$("#prog").innerHTML=SCENES.map(c=>'<i class="'+(rec(c.id).stars?"on":"")+'"></i>').join("");}
+function renderSound(){$("#bSound").textContent=save.mute?"🔇":"🔊";$("#bSound").setAttribute("aria-pressed",String(!save.mute));}
+function renderMap(){
+  $("#map").innerHTML=SCENES.map(c=>{const r=rec(c.id);return '<button class="reel" data-id="'+c.id+'" style="--c:'+c.color+'" aria-label="Level '+c.num+': '+c.title+'">'+imgTag(c.slide,c.num,c.color)+'<div class="num">REEL '+c.num+' · '+c.tag+'</div><h3>'+c.title+'</h3><div>with '+c.char+'</div><div class="stars">'+stars(r.stars)+'</div><div class="tag">BEST '+r.best+'</div></button>';}).join("");
+  $("#bFinale").hidden=doneCount()<SCENES.length;
+}
+
+/* ===== level flow ===== */
+let cur=null;
+function openLevel(id){
+  const c=SCENES.find(s=>s.id===id);cur=c;runCleanup();
+  modal('<div class="tag">REEL '+c.num+' · '+c.tag+'</div><h2>'+c.title+'</h2>'+imgTag(c.slide,c.num,c.color)+'<p><i>'+c.flavor+'</i></p><p>🎯 '+c.obj+'</p><p>💡 '+c.tip+'</p><button class="btn" data-act="go">▶ START</button>');
+}
+function startLevel(){
+  closeModal();showScreen("scene");SFX.click();
+  $("#sceneHead").innerHTML='<h2>Reel '+cur.num+': '+cur.title+'</h2><p class="tag">'+cur.tag+' · '+cur.obj+'</p>';
+  const root=$("#play");root.innerHTML="";GAMES[cur.id](root,finishLevel);
+}
+function finishLevel(res){
+  runCleanup();
+  const st=res.mistakes===0?3:res.mistakes<=2?2:1,r=rec(cur.id),prev=r.stars;
+  save.lv[cur.id]={stars:Math.max(st,r.stars),best:Math.max(res.score,r.best)};persist();
+  updateHUD();renderMap();SFX.fanfare();SFX.cheer();if(st===3)spawnConfetti();
+  modal('<h2>Reel complete!</h2><div class="stars" style="font-size:2.4rem">'+stars(st)+'</div><p>Score: <b>'+res.score+'</b> · Mistakes: '+res.mistakes+'</p><div class="row" style="justify-content:center"><button class="btn" data-act="replay">↻ Replay</button><button class="btn alt" data-act="map">🗺️ Map</button></div>');
+  if(prev===0)toast("New reel finished!");
+}
+
+/* ===== mini-games ===== */
+const GAMES={
+fill(root,done){
+  let score=0,mist=0,sel=null,filled=0;
+  const bank=shuffle(FILL.map(f=>f.a).concat(FILL_DECOYS));
+  root.innerHTML='<div class="panel">'+FILL.map((f,i)=>'<p class="sent">'+f.t.replace("__",'<button class="blank" data-i="'+i+'" aria-label="Blank '+(i+1)+'">&nbsp;</button>')+'</p>').join("")+'<div class="bank">'+bank.map(w=>'<button class="chip" data-w="'+w+'">'+w+'</button>').join("")+'</div></div>';
+  function onClick(e){
+    const b=e.target.closest(".blank"),w=e.target.closest(".chip");
+    if(b&&!b.classList.contains("done")){$$(".blank.sel",root).forEach(x=>x.classList.remove("sel"));b.classList.add("sel");sel=b;SFX.flip();return;}
+    if(w){
+      if(!sel){toast("Pick a blank first.");return;}
+      if(FILL[+sel.dataset.i].a===w.dataset.w){sel.textContent=w.dataset.w;sel.classList.remove("sel");sel.classList.add("done");w.classList.add("used");score+=100;filled++;sel=null;SFX.correct();popFloat("+100",e.clientX,e.clientY);
+        if(filled===FILL.length)setTimeout(()=>done({score,mistakes:mist}),500);}
+      else{w.classList.remove("shake");void w.offsetWidth;w.classList.add("shake");mist++;score=Math.max(0,score-10);SFX.wrong();popFloat("-10",e.clientX,e.clientY,"#D9433B");}
+    }
+  }
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));
+},
+tf(root,done){
+  let i=0,score=0,mist=0,streak=0,left=600,answered=false,iv=null;
+  function card(){
+    answered=false;left=600;const q=TF[i];
+    root.innerHTML='<div class="panel"><div class="tag">STATEMENT '+(i+1)+'/'+TF.length+' · STREAK '+streak+' · SCORE '+score+'</div><div class="bar" aria-hidden="true"><i id="tb"></i></div><p class="sent">'+q.s+'</p><div class="row"><button class="btn" data-a="1">✔ REAL (←)</button><button class="btn red" data-a="0">✘ DELUSION (→)</button></div><div id="fx"></div></div>';
+    clearInterval(iv);iv=every(()=>{left-=.25;const b=$("#tb",root);if(b)b.style.width=(left/600*100)+"%";if(left<=0)answer(null);},250);
+  }
+  function answer(v){
+    if(answered)return;answered=true;clearInterval(iv);const q=TF[i],ok=v!==null&&(v===q.a);
+    if(ok){streak++;const m=1+Math.min(streak-1,3)*.5;score+=Math.round(100*m);SFX.correct();}else{streak=0;mist++;score=Math.max(0,score-20);SFX.wrong();}
+    $$("[data-a]",root).forEach(b=>b.disabled=true);
+    const last=i===TF.length-1;
+    $("#fx",root).innerHTML='<div class="fb">'+(v===null?"⏰ Time is up. ":ok?"✅ Correct! ":"❌ Not quite. ")+q.e+'</div><div class="row"><button class="btn" data-next="1">'+(last?"SEE RESULTS":"NEXT ▶")+' (Enter)</button></div>';
+    const nb=$("[data-next]",root);if(nb)nb.focus();
+  }
+  function next(){if(i===TF.length-1){done({score,mistakes:mist});return;}i++;SFX.click();card();}
+  function onClick(e){const a=e.target.closest("[data-a]");if(a)answer(a.dataset.a==="1");if(e.target.closest("[data-next]"))next();}
+  function onKey(e){
+    if(!answered){if(e.key==="ArrowLeft")answer(true);if(e.key==="ArrowRight")answer(false);}
+    else if(e.key==="Enter"&&!e.target.closest("[data-next]")){next();}
+  }
+  root.addEventListener("click",onClick);document.addEventListener("keydown",onKey);
+  setCleanup(()=>{root.removeEventListener("click",onClick);document.removeEventListener("keydown",onKey);});
+  card();
+},
+mc(root,done){
+  let i=0,score=0,mist=0,locked=false;
+  const react={ok:["Could I BE any more right?","Nailed it!"],no:["Oh, that was a swing and a miss."]};
+  function q(){
+    locked=false;const d=MC[i];
+    root.innerHTML='<div class="panel"><div class="tag">QUESTION '+(i+1)+'/'+MC.length+'</div><p class="sent">'+d.q+'</p><div class="row">'+d.o.map((o,j)=>'<button class="opt" data-j="'+j+'">'+o+'</button>').join("")+'</div><div id="fx"></div></div>';
+  }
+  function onClick(e){
+    const b=e.target.closest(".opt");
+    if(b&&!locked){locked=true;const j=+b.dataset.j,d=MC[i],ok=j===d.a;
+      $$(".opt",root).forEach(x=>{x.disabled=true;if(+x.dataset.j===d.a)x.classList.add("right");});
+      if(ok){score+=150;SFX.correct();}else{b.classList.add("wrong","shake");mist++;SFX.wrong();}
+      $("#fx",root).innerHTML='<div class="fb">🗣️ <b>'+cur.char+':</b> '+(ok?react.ok:react.no)[0]+' '+d.e+'</div><div class="row"><button class="btn" data-next="1">'+(i===MC.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div>';
+      const nb=$("[data-next]",root);if(nb)nb.focus();return;}
+    if(e.target.closest("[data-next]")){if(i===MC.length-1){done({score,mistakes:mist});}else{i++;SFX.click();q();}}
+  }
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));q();
+},
+match(root,done){
+  let found=0,tries=0,score=0,mist=0,sel=null;
+  const L=shuffle(MATCH.map((m,i)=>[m[0],i])),R=shuffle(MATCH.map((m,i)=>[m[1],i]));
+  root.innerHTML='<div class="panel"><p class="ex">WORD · boasts → MEANING · proudly has</p><p class="tag" aria-live="polite">PAIRS <span id="pf">0</span>/'+MATCH.length+' · ATTEMPTS <span id="pt">0</span></p><div class="cols"><div>'+L.map(x=>'<button class="m" data-s="L" data-k="'+x[1]+'">'+x[0]+'</button>').join("")+'</div><div>'+R.map(x=>'<button class="m" data-s="R" data-k="'+x[1]+'">'+x[0]+'</button>').join("")+'</div></div></div>';
+  function onClick(e){
+    const b=e.target.closest(".m");if(!b||b.classList.contains("lock"))return;
+    if(b.dataset.s==="L"){$$('.m[data-s="L"].sel',root).forEach(x=>x.classList.remove("sel"));b.classList.add("sel");sel=b;SFX.flip();return;}
+    if(!sel){toast("Pick a word first.");return;}
+    tries++;$("#pt",root).textContent=tries;
+    if(sel.dataset.k===b.dataset.k){sel.classList.remove("sel");sel.classList.add("lock");b.classList.add("lock");sel=null;found++;score+=120;$("#pf",root).textContent=found;SFX.match();
+      if(found===MATCH.length)setTimeout(()=>done({score,mistakes:mist}),600);}
+    else{mist++;score=Math.max(0,score-15);SFX.wrong();[sel,b].forEach(x=>{x.classList.add("bad","shake");});const s=sel;sel=null;setTimeout(()=>{s.classList.remove("bad","shake","sel");b.classList.remove("bad","shake");},450);}
+  }
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));
+},
+bonus(root,done){
+  const pool=shuffle(BONUS);let i=0,score=0,mist=0,streak=0,left=750,locked=false;
+  function q(){
+    locked=false;const d=pool[i],opts=shuffle(d.o.map((o,j)=>[o,j]));
+    root.innerHTML='<div class="panel"><div class="tag" aria-live="polite">TIME '+Math.ceil(left)+'s · STREAK ×'+(1+Math.min(streak,4))+' · SCORE '+score+'</div><div class="bar" id="bb"><i id="tb" style="width:'+(left/750*100)+'%"></i></div><p class="sent">'+d.q+'</p><div class="row">'+opts.map(o=>'<button class="opt" data-j="'+o[1]+'">'+o[0]+'</button>').join("")+'</div></div>';
+  }
+  function end(){done({score,mistakes:mist});}
+  every(()=>{left-=1;const b=$("#tb",root);if(b)b.style.width=clamp(left/750*100,0,100)+"%";if(left<=150){const bb=$("#bb",root);if(bb)bb.classList.add("hot");SFX.tick();}if(left<=0)end();},1000);
+  function onClick(e){
+    const b=e.target.closest(".opt");if(!b||locked)return;locked=true;
+    const ok=+b.dataset.j===pool[i].a;
+    if(ok){streak++;score+=Math.round(100*(1+Math.min(streak,5)*.25));b.classList.add("right");SFX.correct();}
+    else{streak=0;mist++;score=Math.max(0,score-25);b.classList.add("wrong","shake");$$(".opt",root).forEach(x=>{if(+x.dataset.j===pool[i].a)x.classList.add("right");});SFX.wrong();}
+    setTimeout(()=>{i++;if(i>=pool.length)end();else q();},900);
+  }
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));q();
+}
+};
+
+/* ===== finale ===== */
+function renderFinale(){
+  const t=total(),st=SCENES.reduce((s,c)=>s+rec(c.id).stars,0);
+  const rank=t>=1800?"Sitcom Legend":t>=1300?"Regular at Central Perk":t>=800?"Coffee Shop Rookie":"Extra in the Background";
+  $("#fin").innerHTML='<div class="hero"><h1>That’s a wrap! 🎬</h1><p style="font-size:1.4rem">Total score <b>'+t+'</b> · Stars <b>'+st+'/15</b></p><h2>Rank: '+rank+'</h2></div><div class="panel"><table><tr><th>Reel</th><th>Stars</th><th>Best</th></tr>'+SCENES.map(c=>'<tr><td>'+c.num+'. '+c.title+'</td><td class="stars">'+stars(rec(c.id).stars)+'</td><td>'+rec(c.id).best+'</td></tr>').join("")+'</table></div><p style="text-align:center"><button class="btn alt" data-act="map">🗺️ Back to map</button> <button class="btn red" data-act="reset">⏪ REWIND THE TAPE</button></p>';
+  showScreen("finale");SFX.fanfare();spawnConfetti();
+}
+
+/* ===== handlers ===== */
+$("#bStart").addEventListener("click",()=>{SFX.click();showScreen("map");});
+$("#bMap").addEventListener("click",()=>{runCleanup();closeModal();SFX.click();showScreen("map");});
+$("#bBack").addEventListener("click",()=>{runCleanup();SFX.click();showScreen("map");});
+$("#bSound").addEventListener("click",()=>{save.mute=!save.mute;persist();renderSound();if(!save.mute)SFX.click();});
+$("#bFinale").addEventListener("click",renderFinale);
+$("#map").addEventListener("click",e=>{const r=e.target.closest(".reel");if(r){SFX.click();openLevel(r.dataset.id);}});
+$("#modal").addEventListener("click",e=>{
+  const a=e.target.closest("[data-act]");if(!a)return;
+  if(a.dataset.act==="go")startLevel();
+  if(a.dataset.act==="replay"){closeModal();startLevel();}
+  if(a.dataset.act==="map"){closeModal();showScreen("map");}
+});
+$("#fin").addEventListener("click",e=>{
+  const a=e.target.closest("[data-act]");if(!a)return;
+  if(a.dataset.act==="map")showScreen("map");
+  if(a.dataset.act==="reset"){save.lv={};persist();updateHUD();renderMap();showScreen("map");toast("Tape rewound!");}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  if($("#modal").classList.contains("on")){closeModal();return;}
+  if($("#s-scene").classList.contains("active")){runCleanup();showScreen("map");}
+});
+window.addEventListener("load",()=>setTimeout(()=>$("#pre").classList.add("out"),900));
+setTimeout(()=>$("#pre").classList.add("out"),2500);
+
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Referenced assets (must sit in the same folder as this file): slide-003.jpg, slide-004.jpg, slide-006.jpg, slide-007.jpg, slide-012.jpg -->
+</body>
+</html>
