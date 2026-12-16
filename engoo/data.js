@@ -152,7 +152,7 @@ const LESSONS = [
   { date: '2026-12-13', host: 'Jigna', title: 'Mauritius', url: './20261213-mauritius/index.html' },
   { date: '2026-12-15', host: 'Katarina', title: 'Friends (S4E03)', url: './20261215-friends-403/index.html' },
   { date: '2026-12-16', host: 'Katarina', title: 'Friends (S4E04)', url: './20261216-friends-404/index.html' },
-  { date: '2026-12-17', host: '', title: 'Friends (S4E05)', url: './20261217-friends-404/index.html' },
+  { date: '2026-12-17', host: '', title: 'Friends (S4E05)', url: './20261217-friends-405/index.html' },
 
 
 ];
