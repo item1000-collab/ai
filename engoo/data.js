@@ -7,7 +7,7 @@ const LESSONS = [
   { date: '2026-01-01', host: '', title: 'Vincent Starry-Starry-Night', url: './20260101-vincent-starry-starry-night/index.html' },
   { date: '2026-04-29', host: 'Nkhala', title: 'Lesotho', url: './20260429-lesotho/index.html' },
   { date: '2026-05-02', host: 'Maddie', title: 'Titanic (1997)', url: './20260502-titanic/index.html' },
-  { date: '2026-05-04', host: 'Jelena', title: 'Friends (S1E2-4)', url: './20260504-friends-s1e2-4/index.html' },
+  { date: '2026-05-04', host: 'Jelena', title: 'Friends (S1E2-4)', url: './20260504-friends-104/index.html' },
   { date: '2026-05-05', host: 'Ramisa', title: 'Bangladesh', url: './20260505-bangladesh/index.html' },
   { date: '2026-05-06', host: 'Luis Arturo', title: 'Honduras', url: './20260506-honduras/index.html' },
   { date: '2026-05-09', host: 'Gisita', title: 'Burundi', url: './20260509-burundi/index.html' },
