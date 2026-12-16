@@ -5,6 +5,7 @@ const LESSONS = [
   { date: '2026-01-01', host: '', title: 'Love Actually', url: './20260101-love-actually/index.html' },
   { date: '2026-01-01', host: '', title: 'Mind Your Language-105', url: './20260101-mind-105/index.html' },
   { date: '2026-01-01', host: '', title: 'Vincent Starry-Starry-Night', url: './20260101-vincent-starry-starry-night/index.html' },
+  { date: '2026-01-01', host: '', title: 'How To Win by Dale Carnegi', url: './20260101-how-to-win-dale-carnegi/index.html' },
   { date: '2026-04-29', host: 'Nkhala', title: 'Lesotho', url: './20260429-lesotho/index.html' },
   { date: '2026-05-02', host: 'Maddie', title: 'Titanic (1997)', url: './20260502-titanic/index.html' },
   { date: '2026-05-04', host: 'Jelena', title: 'Friends (S1E2-4)', url: './20260504-friends-104/index.html' },
