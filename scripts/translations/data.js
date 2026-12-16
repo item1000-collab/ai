@@ -55,6 +55,7 @@ const sections = [
         files: [
             "american-graffiti-enru-sum.html",
             "american-graffiti-en-sum.html",
+            "benidor-enru-sum.html",
         ]
     }
 ];
