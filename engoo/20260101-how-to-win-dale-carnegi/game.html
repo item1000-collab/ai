@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source Code of Influence Arcade</title>
+<style>
+:root{--bg:#231612;--panel:#3a2519;--panel2:#4b3123;--cream:#f7e8cf;--gold:#f2b33d;--teal:#3fa7a3;--red:#e0553f;--ok:#4cb26f;--mute:#c9b190}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% 0,#4a2c1c 0,var(--bg) 70%) var(--bg) url(bg-texture.jpg);color:var(--cream);font:17px/1.5 Georgia,"Times New Roman",serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mono,.lscore,.meta,#score{font-family:"Courier New",monospace}
+#pre{position:fixed;inset:0;z-index:100;background:#120a07;display:grid;place-items:center;transition:transform .8s cubic-bezier(.7,0,.3,1)}
+#pre.out{transform:translateY(-100%)}
+.playlogo{font:700 3rem "Courier New",monospace;color:var(--gold);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+#hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#150d0a;border-bottom:3px solid var(--gold)}
+.brand{font-weight:700;color:var(--gold);letter-spacing:.04em;margin-right:auto}
+#cells{display:flex;gap:6px}
+#cells i{width:16px;height:16px;border-radius:4px;background:#5a4030;border:2px solid #7a5a43}
+#cells i.on{background:var(--gold);border-color:#ffe08a}
+.btn{background:var(--gold);color:#2b1a05;border:0;border-radius:12px;padding:10px 20px;font-weight:700;box-shadow:0 5px 0 #a87612;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a87612}
+.btn.sm{padding:6px 12px;font-size:.9rem}
+.btn.good{background:var(--ok);box-shadow:0 5px 0 #2d7a49;color:#06210f}
+.btn.bad{background:var(--red);box-shadow:0 5px 0 #8f2f20;color:#fff}
+.btn[hidden]{display:none}
+.ib{background:var(--panel2);border:2px solid #6b4a36;border-radius:10px;padding:6px 12px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+.screen{display:none}
+.screen.active{display:block;animation:in .5s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+h1,h2,h3{line-height:1.2;color:var(--gold)}
+.hero{width:100%;border-radius:16px;box-shadow:0 8px 0 #120a07;display:block}
+.center{text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.reel{text-align:left;background:var(--panel);border:3px solid var(--panel2);border-radius:16px;padding:0;overflow:hidden;box-shadow:0 6px 0 #120a07;transition:transform .15s}
+.reel:hover{transform:translateY(-4px)}
+.reel img{width:100%;height:130px;object-fit:cover;display:block}
+.reel div{padding:12px 14px}
+.reel .n{font:700 .8rem "Courier New",monospace;color:var(--c)}
+.reel b{display:block;font-size:1.1rem}
+.reel small{color:var(--mute)}
+.stars{color:var(--gold);letter-spacing:3px;font-size:1.2rem}
+.sbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.sbar>div:nth-child(2){flex:1}
+.sbar small{display:block;color:var(--mute)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;align-items:start}
+@media(max-width:760px){.stage{grid-template-columns:1fr}}
+.stage>img{width:100%;border-radius:14px;box-shadow:0 6px 0 #120a07}
+#play{background:var(--panel);border:3px solid var(--panel2);border-radius:16px;padding:18px;min-height:260px}
+.meta{color:var(--mute);margin-bottom:8px}
+.card.big{background:var(--cream);color:#2b1a12;border-radius:14px;padding:18px;font-size:1.2rem;margin:10px 0 14px;box-shadow:0 5px 0 #120a07}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.opts{display:grid;gap:10px}
+.opt,.mt,.word,.blank{background:var(--panel2);border:2px solid #7a5a43;border-radius:10px;padding:10px 14px;text-align:left}
+.opt:hover:not(:disabled),.mt:hover:not(:disabled),.word:hover:not(:disabled){border-color:var(--gold)}
+.ok{background:#245c39!important;border-color:var(--ok)!important}
+.no{background:#7a2a20!important;border-color:var(--red)!important}
+.sel{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(242,179,61,.4)}
+.sent{font-size:1.2rem;line-height:2.2}
+.blank{display:inline-block;min-width:110px;text-align:center;padding:2px 10px;border-style:dashed}
+.bank{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.word:disabled{opacity:.3}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+.cols>div{display:grid;gap:10px;align-content:start}
+.mt:disabled{cursor:default}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.tbar{height:10px;background:#150d0a;border-radius:6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--teal)}
+.fb{padding:10px 14px;border-radius:10px;margin:12px 0}
+.fb.ok{background:#245c39}.fb.no{background:#7a2a20}
+.tm{font-size:1.6rem;color:var(--gold)}
+.tm.warn{color:var(--red);animation:blink .5s steps(2) infinite}
+.tip{color:var(--mute);font-style:italic}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(10,5,3,.78);display:grid;place-items:center;padding:16px}
+#modal[hidden]{display:none}
+.box{background:var(--panel);border:3px solid var(--gold);border-radius:18px;padding:24px;max-width:460px;width:100%;text-align:center;animation:in .3s}
+.box .btn{margin:6px}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:8px}
+.toast{background:var(--cream);color:#2b1a12;padding:8px 16px;border-radius:10px;font-weight:700;animation:in .3s}
+.float{position:fixed;z-index:80;font:700 1.6rem "Courier New",monospace;color:var(--red);pointer-events:none;animation:up 1s ease-out forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:85;overflow:hidden}
+#confetti i{position:absolute;top:-10px;width:9px;height:14px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.row-res{display:flex;justify-content:space-between;gap:10px;background:var(--panel);padding:8px 14px;border-radius:10px;margin:6px 0}
+.rank{font-size:1.6rem;color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre"><div class="playlogo">PLAY ▶</div></div>
+<header id="hud">
+  <div class="brand">☕ INFLUENCE ARCADE</div>
+  <div id="cells" role="img" aria-label="Level progress"></div>
+  <div class="ib mono" id="score" aria-live="polite">0 PTS</div>
+  <button class="ib" id="sndBtn" data-act="snd" aria-label="Toggle sound" aria-pressed="true">🔊</button>
+  <button class="ib" data-act="map" aria-label="Open level map">🗺 MAP</button>
+  <button class="btn sm" id="finBtn" data-act="finale" hidden>🏆 FINALE</button>
+</header>
+<main>
+  <section id="intro" class="screen active">
+    <img class="hero" src="slide-020.jpg" alt="Friends gathered in a café" data-f="slide-020.jpg" data-i="C" data-c="#d9633b">
+    <div class="center">
+      <h1>The Source Code of Influence</h1>
+      <p>Five arcade levels based on Dale Carnegie's <em>How to Win Friends and Influence People</em>. Play in any order, collect stars, and learn the language of sincere connection.</p>
+      <button class="btn" data-act="map">PLAY ▶</button>
+    </div>
+  </section>
+  <section id="map" class="screen">
+    <h2>Choose a reel</h2>
+    <p class="tip">Every level is open. Play them in any order and replay them any time.</p>
+    <div class="grid" id="cards"></div>
+  </section>
+  <section id="scene" class="screen"></section>
+  <section id="finale" class="screen"></section>
+</main>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-label="Dialog"><div class="box" id="mbox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="confetti"></div>
+
+<script>
+(function(){"use strict";
+
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function refreshIcons(){$("#sndBtn").textContent=S.mute?"🔇":"🔊";$("#sndBtn").setAttribute("aria-pressed",String(!S.mute))}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;$("#toasts").appendChild(t);setTimeout(()=>t.remove(),2200)}
+function popFloat(txt){const f=document.createElement("div"),r=$("#play").getBoundingClientRect();f.className="float";f.textContent=txt;f.style.left=(r.left+r.width/2)+"px";f.style.top=(r.top+60)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
+function spawnConfetti(n){if(RM)return;const cols=["#f2b33d","#3fa7a3","#e0553f","#4cb26f","#f7e8cf"];let h="";for(let i=0;i<n;i++)h+=`<i style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.6}s"></i>`;const c=$("#confetti");c.innerHTML=h;setTimeout(()=>{c.innerHTML=""},3200)}
+
+/* ===== storage ===== */
+const KEY="influenceArcade_v1";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const S=load();S.lv=S.lv||{};S.mute=!!S.mute;
+
+/* ===== audio ===== */
+let ac=null;
+function ctx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
+function tone(f,d,type,vol,when){if(S.mute||!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function noiseBurst(d,vol){if(S.mute||!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol||.08;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start()}
+const SFX={click:()=>tone(520,.06,"square",.05),flip:()=>tone(300,.08,"triangle",.08),
+correct:()=>{tone(660,.1,"triangle",.12);tone(880,.15,"triangle",.12,.09)},wrong:()=>tone(170,.28,"sawtooth",.1),
+match:()=>[523,659,784].forEach((f,i)=>tone(f,.12,"sine",.12,i*.07)),
+fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,"square",.07,i*.14)),tick:()=>tone(900,.03,"square",.03),
+cheer:()=>{noiseBurst(.8,.07);SFX.fanfare()}};
+document.addEventListener("pointerdown",()=>{ctx();if(ac&&ac.state==="suspended")ac.resume()});
+
+/* ===== data ===== */
+const SCENES=[
+{id:"s1",num:1,title:"The Three Forbidden Verbs",char:"Arthur",color:"#d9633b",slide:"slide-022.jpg",tag:"Fill in the blanks",obj:"Rebuild Rule #1 by dropping the right words into the gaps.",tip:"Wrong words bounce back and cost 10 points.",flavor:"Arthur opens the rulebook on the café table."},
+{id:"s2",num:2,title:"Real or Delusion?",char:"Sora",color:"#3fa7a3",slide:"slide-003.jpg",tag:"True / False reaction",obj:"Judge each statement about names and trust. Use the arrow keys if you like.",tip:"Left arrow is DELUSION, right arrow is REAL. Read each explanation, then press NEXT.",flavor:"Sora has questions about the name-overuse trap."},
+{id:"s3",num:3,title:"The Counterfeit Coin",char:"Arthur",color:"#c98a0b",slide:"slide-004.jpg",tag:"Multiple choice",obj:"Answer four questions. Each one gets a single attempt.",tip:"Sora and Arthur react to every answer.",flavor:"A gold coin cracks open to show gears inside."},
+{id:"s4",num:4,title:"Match the Meaning",char:"Sora",color:"#7b3fa0",slide:"slide-025.jpg",tag:"Match the meaning",obj:"Pair every English word with its meaning.",tip:"Click a word on the left, then its meaning on the right.",flavor:"A pizza, an argument, and a calm voice."},
+{id:"s5",num:5,title:"The Golden Rule Rush",char:"Narrator",color:"#e0553f",slide:"slide-028.jpg",tag:"Timed bonus round",obj:"Answer questions from every level before 12:30 runs out.",tip:"Streaks raise your multiplier. The clock turns red near the end.",flavor:"Whether in 1936 or today, intention matters most."}];
+const BL={txt:"Rule #1: don't [criticize], [condemn], or [complain]. Criticism only hurts a person's [pride] and makes them [defensive].",bank:["criticize","condemn","complain","pride","defensive","genuine","rapport"]};
+const TF=[
+{t:"Carnegie called a person's name the sweetest sound in any language.",a:true,e:"Used sincerely, a name feels personal and builds rapport."},
+{t:"Saying someone's name four times in one sentence builds the deepest trust.",a:false,e:"Overuse reveals the tactic. Once a listener spots the method, trust collapses."},
+{t:"Carnegie wrote a magic formula that works 100% of the time.",a:false,e:"He wrote guidelines for real life, not a magic formula."},
+{t:"The lesson compares fake flattery to a counterfeit coin.",a:true,e:"Flattery looks valuable, but people hear the hollow ring immediately."},
+{t:"Sincere appreciation comes from the teeth out.",a:false,e:"That describes flattery. Sincere appreciation comes from the heart."},
+{t:"On the Name Activation Curve, two uses of a name is the optimal point.",a:true,e:"Two uses signal active listening and create connection."}];
+const MC=[
+{q:"What does \"rapport\" mean?",o:["A harmonious connection","A loud argument","A business contract"],a:0,y:"Yes, a bond of trust!",n:"Not quite. Rapport is a harmonious connection."},
+{q:"What is \"the only way to get the best of an argument\"?",o:["Win it loudly","Avoid it","Repeat your point"],a:1,y:"Right. Winning only hurts the other person's pride.",n:"Not quite. The rule says to avoid it."},
+{q:"To \"defuse\" a situation means to...",o:["make it calm and safe","make it louder","end the friendship"],a:0,y:"Exactly, like removing a bomb's fuse.",n:"Not quite. Defuse means to make a tense situation calm and safe."},
+{q:"What matters most in the Golden Rule of Communication?",o:["A clever script","Intention","A big smile"],a:1,y:"Yes. Intention matters most.",n:"Not quite. The lesson says intention matters most."}];
+const PAIRS=[["approachable","easy to talk to"],["rapport","a harmonious connection"],["empathy","seeing through their eyes"],["defuse","make a tense situation calm"],["pride","deep respect for oneself"],["inauthentic","fake, not real"]];
+const BONUS=[
+{q:"\"Criticize\" means to...",o:["point out faults","give a prize","change a name"],a:0},
+{q:"Genuine appreciation is...",o:["sincere","scripted","secret"],a:0},
+{q:"How many name uses is optimal on the curve?",o:["One","Two","Four or more"],a:1},
+{q:"Fake flattery is compared to a...",o:["counterfeit coin","golden key","paper boat"],a:0},
+{q:"A smile makes you immediately...",o:["approachable","defensive","inauthentic"],a:0},
+{q:"Empathy means looking through...",o:["a screen","their eyes","a script"],a:1},
+{q:"The book was published in...",o:["1936","1998","2025"],a:0},
+{q:"Flattery feels highly...",o:["manipulative","unselfish","generous"],a:0},
+{q:"Criticism only hurts people's...",o:["pride","schedule","phone"],a:0},
+{q:"\"Inauthentic\" is another word for...",o:["fake","friendly","fast"],a:0}];
+
+/* ===== runtime state and cleanup ===== */
+let cur=null,onPlay=null,onKey=null,timers=[];
+function setCleanup(fn){cleanup=fn}
+let cleanup=null;
+function runCleanup(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];onPlay=null;onKey=null;if(cleanup){try{cleanup()}catch(e){}cleanup=null}}
+const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);return t};
+const every=(fn,ms)=>{const t=setInterval(fn,ms);timers.push(t);return t};
+
+/* ===== images with fallback ===== */
+const ph=(i,c)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="#231612"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><text x="320" y="210" font-size="140" text-anchor="middle" fill="#f7e8cf" font-family="Georgia">${i}</text></svg>`);
+document.addEventListener("error",e=>{const t=e.target;if(t.tagName==="IMG"&&!t.dataset.fb){t.dataset.fb=1;console.warn("missing asset: "+t.dataset.f);t.src=ph(t.dataset.i,t.dataset.c)}},true);
+const img=(f,i,c,cls,alt)=>`<img ${cls?`class="${cls}" `:""}src="${f}" alt="${alt}" loading="eager" data-f="${f}" data-i="${i}" data-c="${c}">`;
+
+/* ===== screens, HUD, map ===== */
+function show(id){if(id!=="scene")runCleanup();$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));window.scrollTo(0,0)}
+const allDone=()=>SCENES.every(s=>S.lv[s.id]);
+const totalScore=()=>SCENES.reduce((a,s)=>a+(S.lv[s.id]?S.lv[s.id].best:0),0);
+function updateHUD(){$("#cells").innerHTML=SCENES.map(s=>`<i class="${S.lv[s.id]?"on":""}"></i>`).join("");$("#score").textContent=totalScore()+" PTS";$("#finBtn").hidden=!allDone()}
+const starStr=n=>"★".repeat(n)+"☆".repeat(3-n);
+function renderMap(){$("#cards").innerHTML=SCENES.map(s=>{const l=S.lv[s.id];return `<button class="reel" style="--c:${s.color}" data-act="enter" data-id="${s.id}" aria-label="Level ${s.num}: ${s.title}">${img(s.slide,s.num,s.color,"","Preview of level "+s.num)}<div><span class="n">REEL ${s.num} · ${s.char.toUpperCase()}</span><b>${s.title}</b><small>${s.tag}</small><div class="stars">${l?starStr(l.stars):"☆☆☆"} <small class="mono">${l?"BEST "+l.best:"NEW"}</small></div></div></button>`}).join("")}
+
+/* ===== modal ===== */
+function openModal(h){$("#mbox").innerHTML=h;$("#modal").hidden=false;const b=$("#mbox .btn");if(b)b.focus()}
+function closeModal(){$("#modal").hidden=true}
+
+/* ===== level flow ===== */
+const add=p=>{cur.score=Math.max(0,cur.score+p);$("#ls").textContent=cur.score};
+function enterLevel(id){
+  runCleanup();const s=SCENES.find(x=>x.id===id);cur={s:s,score:0,mist:0,done:0};
+  $("#scene").innerHTML=`<div class="sbar"><button class="btn sm" data-act="map">◀ BACK TO MAP</button><div><b>${s.num}. ${s.title}</b><small>${s.tag}</small></div><div class="lscore">SCORE <b id="ls">0</b></div></div><div class="stage">${img(s.slide,s.num,s.color,"",s.title)}<div id="play"></div></div>`;
+  show("scene");
+  openModal(`<h3>Reel ${s.num}: ${s.title}</h3><p><em>${s.flavor}</em></p><p>${s.obj}</p><p class="tip">${s.tip}</p><button class="btn" data-m="start">START ▶</button>`);
+}
+function startGame(){GAMES[cur.s.id]($("#play"))}
+function end(){
+  if(!cur||cur.done)return;cur.done=1;runCleanup();
+  const s=cur.s,m=cur.mist,st=m===0?3:m<=2?2:1,o=S.lv[s.id]||{stars:0,best:0};
+  S.lv[s.id]={stars:Math.max(o.stars,st),best:Math.max(o.best,cur.score)};store();updateHUD();renderMap();
+  SFX.cheer();spawnConfetti(st*20);
+  openModal(`<h3>Reel complete!</h3><div class="stars" style="font-size:2rem">${starStr(st)}</div><p class="mono">Score ${cur.score} · Mistakes ${m}<br>Best ${S.lv[s.id].best}</p><button class="btn" data-m="replay">REPLAY</button><button class="btn" data-m="map">MAP</button>${allDone()?'<button class="btn good" data-m="finale">FINALE 🏆</button>':""}`);
+}
+
+/* ===== mini-game 1: fill in the blanks ===== */
+function g1(p){
+  let n=0;const parts=BL.txt.split(/\[(\w+)\]/);
+  const html=parts.map((x,i)=>i%2?`<button class="blank" data-i="${n}" data-w="${x}" aria-label="Blank ${++n}">_____</button>`:x).join("");
+  p.innerHTML=`<p class="sent">${html}</p><div class="bank">${shuffle(BL.bank).map(w=>`<button class="word" data-w="${w}">${w}</button>`).join("")}</div><p class="tip">Click a blank, then click a word.</p>`;
+  const blanks=$$(".blank",p);let sel=0;
+  const mark=()=>blanks.forEach((b,i)=>b.classList.toggle("sel",i===sel&&!b.dataset.done));mark();
+  onPlay=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.classList.contains("blank")){if(!b.dataset.done){sel=+b.dataset.i;mark();SFX.click()}return}
+    if(!b.classList.contains("word")||b.disabled)return;
+    const bl=blanks[sel];if(!bl||bl.dataset.done){toast("Pick a blank first");return}
+    if(bl.dataset.w===b.dataset.w){bl.textContent=b.dataset.w;bl.dataset.done=1;bl.classList.add("ok");bl.classList.remove("sel");b.disabled=true;add(100);SFX.correct();
+      const nx=blanks.findIndex(x=>!x.dataset.done);if(nx<0)later(end,700);else{sel=nx;mark()}}
+    else{b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");cur.mist++;add(-10);SFX.wrong();popFloat("-10")}};
+}
+
+/* ===== mini-game 2: true / false reaction ===== */
+function g2(p){
+  const Q=shuffle(TF);let i=0,streak=0,locked=false,t0=0,iv=null;
+  const mult=()=>1+Math.min(streak,4)*.25,stop=()=>clearInterval(iv);
+  setCleanup(stop);
+  function render(){
+    locked=false;const q=Q[i];
+    p.innerHTML=`<div class="meta">Card ${i+1}/${Q.length} · Multiplier ×${mult().toFixed(2)}</div><div class="tbar" aria-hidden="true"><i id="tb"></i></div><div class="card big">${q.t}</div><div class="row"><button class="btn bad" data-v="0">◀ DELUSION</button><button class="btn good" data-v="1">REAL ▶</button></div><div id="fb" aria-live="polite"></div>`;
+    t0=performance.now();stop();
+    iv=every(()=>{const el=performance.now()-t0;$("#tb").style.width=clamp(100-el/6000,0,100)+"%";if(el>=600000)answer(null)},250);
+  }
+  function answer(v){
+    if(locked)return;locked=true;stop();
+    const q=Q[i],ok=v===q.a;
+    if(ok){add(Math.round(100*mult()));streak++;SFX.correct()}else{streak=0;cur.mist++;add(-25);SFX.wrong()}
+    $$("[data-v]",p).forEach(b=>b.disabled=true);
+    $("#fb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct!":v===null?"Time's up!":"Not quite."}</b> ${q.e}</div><button class="btn" data-n="1">${i===Q.length-1?"SEE RESULTS":"NEXT ▶"}</button>`;
+    $("[data-n]").focus();
+  }
+  function next(){if(!locked)return;i++;i>=Q.length?end():render()}
+  onPlay=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v!==undefined)answer(b.dataset.v==="1");else if(b.dataset.n)next()};
+  onKey=e=>{if(e.key==="ArrowLeft")answer(false);else if(e.key==="ArrowRight")answer(true);else if(e.key==="Enter"&&locked){e.preventDefault();next()}};
+  render();
+}
+
+/* ===== mini-game 3: multiple choice ===== */
+function g3(p){
+  let i=0,done=false;
+  const render=()=>{done=false;const q=MC[i];p.innerHTML=`<div class="meta">Question ${i+1}/${MC.length}</div><div class="card big">${q.q}</div><div class="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}">${o}</button>`).join("")}</div><div id="fb" aria-live="polite"></div>`};
+  onPlay=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.k!==undefined&&!done){
+      done=true;const k=+b.dataset.k,q=MC[i],ok=k===q.a;
+      $$(".opt",p).forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add("ok");else if(j===k)x.classList.add("no")});
+      if(ok){add(150);SFX.correct()}else{cur.mist++;add(-20);SFX.wrong()}
+      $("#fb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Sora":"Arthur"}:</b> ${ok?q.y:q.n}</div><button class="btn" data-n="1">${i===MC.length-1?"FINISH":"NEXT ▶"}</button>`;
+    }else if(b.dataset.n&&done){i++;i>=MC.length?end():render()}};
+  render();
+}
+
+/* ===== mini-game 4: match the meaning ===== */
+function g4(p){
+  let sel=null,found=0,att=0;
+  p.innerHTML=`<p class="ex">Example: <b>WORD · boasts</b> → <b>MEANING · proudly has</b></p><div class="meta" id="cnt"></div><div class="cols"><div>${shuffle(PAIRS).map(x=>`<button class="mt" data-s="L" data-k="${x[0]}">${x[0]}</button>`).join("")}</div><div>${shuffle(PAIRS).map(x=>`<button class="mt" data-s="R" data-k="${x[0]}">${x[1]}</button>`).join("")}</div></div>`;
+  const cnt=()=>{$("#cnt").textContent=`Pairs found ${found}/${PAIRS.length} · Attempts ${att}`};cnt();
+  onPlay=e=>{const b=e.target.closest(".mt");if(!b||b.disabled)return;
+    if(b.dataset.s==="L"){$$(".mt[data-s=L]",p).forEach(x=>x.classList.remove("sel"));sel=b;b.classList.add("sel");SFX.click();return}
+    if(!sel){toast("Pick a word first");return}
+    att++;const w=sel;sel=null;
+    if(w.dataset.k===b.dataset.k){[w,b].forEach(x=>{x.disabled=true;x.classList.remove("sel");x.classList.add("ok")});found++;add(100);SFX.match();cnt();if(found===PAIRS.length)later(end,700)}
+    else{w.classList.remove("sel");[w,b].forEach(x=>x.classList.add("shake"));later(()=>[w,b].forEach(x=>x.classList.remove("shake")),450);cur.mist++;add(-15);SFX.wrong();cnt()}};
+}
+
+/* ===== mini-game 5: timed bonus round ===== */
+function g5(p){
+  const Q=shuffle(BONUS).map(q=>({q:q.q,o:shuffle(q.o.map((t,i)=>({t:t,c:i===q.a})))}));
+  let i=0,streak=0,left=750,lock=false;
+  const fmt=()=>(left/60|0)+":"+String(left%60).padStart(2,"0"),m=()=>1+Math.min(streak,5)*.2;
+  p.innerHTML=`<div class="meta"><span id="tm" class="tm">${fmt()}</span> · <span id="sk"></span></div><div id="bq"></div>`;
+  const render=()=>{lock=false;const q=Q[i];$("#sk").textContent=`Streak ${streak} · ×${m().toFixed(1)}`;$("#bq").innerHTML=`<div class="meta">Question ${i+1}/${Q.length}</div><div class="card big">${q.q}</div><div class="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}">${o.t}</button>`).join("")}</div>`};
+  every(()=>{left--;const t=$("#tm");t.textContent=fmt();if(left<=30){t.classList.add("warn");SFX.tick()}if(left<=0)end()},1000);
+  onPlay=e=>{const b=e.target.closest(".opt");if(!b||lock)return;lock=true;
+    const q=Q[i],k=+b.dataset.k,ok=q.o[k].c;
+    $$(".opt",p).forEach((x,j)=>{x.disabled=true;if(q.o[j].c)x.classList.add("ok");else if(j===k)x.classList.add("no")});
+    if(ok){add(Math.round(100*m()));streak++;SFX.correct()}else{streak=0;cur.mist++;add(-20);SFX.wrong()}
+    later(()=>{i++;i>=Q.length?end():render()},800)};
+  render();
+}
+const GAMES={s1:g1,s2:g2,s3:g3,s4:g4,s5:g5};
+
+/* ===== finale ===== */
+function renderFinale(){
+  const t=totalScore(),st=SCENES.reduce((a,s)=>a+(S.lv[s.id]?S.lv[s.id].stars:0),0);
+  const rank=t<1000?"Rookie Regular":t<2200?"Good Listener":t<3200?"Charming Conversationalist":"Carnegie Master";
+  $("#finale").innerHTML=`${img("slide-019.jpg","C","#7b3fa0","hero","City at sunset")}<div class="center"><h2>The tape is complete</h2><p class="mono">TOTAL ${t} PTS · ${st}/15 ★</p><p class="rank">${rank}</p></div>${SCENES.map(s=>{const l=S.lv[s.id]||{stars:0,best:0};return `<div class="row-res"><span>${s.num}. ${s.title}</span><span class="mono"><span class="stars">${starStr(l.stars)}</span> ${l.best}</span></div>`}).join("")}<div class="center"><p><em>"A great man shows his greatness by the way he treats little men."</em></p><button class="btn" data-act="map">MAP</button> <button class="btn bad" data-act="reset">⏪ REWIND THE TAPE</button></div>`;
+  show("finale");SFX.fanfare();spawnConfetti(60);
+}
+
+/* ===== event handlers ===== */
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-act]"),m=e.target.closest("[data-m]");
+  if(e.target.closest("button"))SFX.click();
+  if(m){const v=m.dataset.m;closeModal();
+    if(v==="start")startGame();else if(v==="replay")enterLevel(cur.s.id);else if(v==="map"){show("map")}else if(v==="finale")renderFinale();return}
+  if(!a)return;const v=a.dataset.act;
+  if(v==="map"){renderMap();show("map")}
+  else if(v==="enter")enterLevel(a.dataset.id);
+  else if(v==="snd"){S.mute=!S.mute;store();refreshIcons()}
+  else if(v==="finale")renderFinale();
+  else if(v==="reset"&&confirm("Rewind the tape? All progress will be erased.")){S.lv={};store();updateHUD();renderMap();show("map")}
+});
+$("#scene").addEventListener("click",e=>{if(onPlay&&e.target.closest("#play"))onPlay(e)});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){if(!$("#modal").hidden)closeModal();if($("#scene").classList.contains("active"))show("map");return}
+  if(onKey&&$("#modal").hidden)onKey(e);
+});
+window.addEventListener("load",()=>setTimeout(()=>$("#pre").classList.add("out"),900));
+setTimeout(()=>$("#pre").classList.add("out"),3000);
+
+updateHUD();renderMap();refreshIcons();
+})();
+</script>
+<!-- Assets referenced (place next to this file): slide-003.jpg, slide-004.jpg, slide-019.jpg, slide-020.jpg, slide-022.jpg, slide-025.jpg, slide-028.jpg; optional: bg-texture.jpg -->
+</body>
+</html>
