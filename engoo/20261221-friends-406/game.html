@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café Vocab Arcade: The One with the Dirty Girl</title>
+<style>
+:root{--paper:#f3eee4;--ink:#2a1d17;--brass:#b8892b;--wine:#7a2e2e;--ok:#3f7a55;--bad:#c0392b;--card:#fffaf0;--line:#dccfb8;--serif:Georgia,"Times New Roman",serif;--sans:system-ui,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% 0,#4a3226 0,#2a1d17 70%);color:var(--ink);font:17px/1.55 var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+#pre{position:fixed;inset:0;z-index:100;background:#1d130f;color:#f5c542;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--serif);transition:transform .8s ease-in}
+#pre.out{transform:translateY(-100%)}
+#pre b{font-size:3rem;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#1d130f;color:#f3eee4;border-bottom:3px solid var(--brass)}
+.brand{font:700 1.2rem var(--serif);color:#f5c542;margin-right:auto}
+.cells{display:flex;gap:6px}.cell{width:14px;height:14px;border-radius:50%;background:#5a4638}.cell.done{background:#f5c542}
+.hud{font:700 1rem var(--serif)}
+.ib{background:#3a2a20;border:1px solid var(--brass);color:#f5c542;border-radius:8px;padding:6px 12px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+.screen{display:none}.screen.active{display:block;animation:in .5s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.panel{background:var(--paper);border:3px solid var(--brass);border-radius:16px;padding:24px;box-shadow:0 6px 0 #00000055}
+h1,h2,h3{font-family:var(--serif);line-height:1.2;margin:.2em 0 .4em}
+.btn{background:var(--wine);color:#fff;border:0;border-radius:12px;padding:12px 24px;font-weight:700;box-shadow:0 4px 0 #4a1a1a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #4a1a1a}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn.gold{background:linear-gradient(135deg,#f5c542,#d4a017);color:var(--ink);box-shadow:0 4px 0 #8a6510}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin-top:16px}
+.reel{background:var(--card);border:2px solid var(--ink);border-radius:14px;overflow:hidden;text-align:left;padding:0;box-shadow:0 5px 0 #00000044;transition:transform .15s}
+.reel:hover{transform:translateY(-4px)}
+.reel img{width:100%;height:140px;object-fit:cover;display:block}
+.reel div{padding:12px}.reel small{color:#6b5a4e}
+.stars{color:var(--brass);letter-spacing:2px}
+.sbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.sbar .sp{margin-left:auto;font:700 1.1rem var(--serif)}
+.scene{display:grid;grid-template-columns:240px 1fr;gap:20px}
+@media(max-width:720px){.scene{grid-template-columns:1fr}}
+.scene img{width:100%;border-radius:10px;border:2px solid var(--ink)}
+.say{background:var(--card);border-left:5px solid var(--c,var(--brass));padding:10px 14px;border-radius:6px;font-style:italic;margin:10px 0}
+.row{font-size:1.1rem;margin:12px 0}
+.blank{display:inline-block;min-width:110px;border-bottom:3px dashed var(--brass);text-align:center;background:none;border-top:0;border-left:0;border-right:0;padding:0 6px;font:700 1rem var(--serif)}
+.blank.sel{background:#f5c54255}.blank.ok{border-bottom:3px solid var(--ok);color:var(--ok)}
+.bank{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.chip,.opt{background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:9px 16px;font-weight:600}
+.chip:disabled{opacity:.35}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.good{background:#d8efdf!important;border-color:var(--ok)!important}.bad{background:#f8d9d5!important;border-color:var(--bad)!important}
+.tbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.tbar i{display:block;height:100%;background:var(--brass);transition:width 1s linear}
+.tbar.red i{background:var(--bad)}.tbar.red{animation:blink .6s steps(2) infinite}
+.stmt{font:1.3rem var(--serif);background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:18px;margin:10px 0}
+.expl{margin-top:10px;padding:12px;border-radius:8px;background:#fff;border:2px solid var(--line)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mt{display:block;width:100%;margin:6px 0;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:9px 12px}
+.mt.sel{background:#f5c54266}.mt.done{background:#d8efdf;border-color:var(--ok);pointer-events:none}
+.eg{font:.9rem monospace;background:#fff;border:1px dashed var(--brass);padding:6px 10px;border-radius:6px;display:inline-block}
+#modal{position:fixed;inset:0;z-index:60;background:#000a;display:none;align-items:center;justify-content:center;padding:16px}
+#modal.on{display:flex}#modal .panel{max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90}
+.toast{background:var(--ink);color:#f5c542;padding:10px 18px;border-radius:10px;margin-top:6px;border:1px solid var(--brass)}
+.float{position:fixed;z-index:80;font:700 1.4rem var(--serif);color:var(--ok);pointer-events:none;animation:fl 1s ease-out forwards}
+.float.n{color:var(--bad)}@keyframes fl{to{transform:translateY(-50px);opacity:0}}
+.conf{position:fixed;top:-12px;z-index:95;width:9px;height:14px;pointer-events:none;animation:cf 2.4s ease-in forwards}
+@keyframes cf{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre"><b>PLAY ▶</b><p>Pouring the espresso…</p></div>
+<header>
+ <span class="brand">☕ Café Vocab Arcade</span>
+ <div class="cells" id="cells" aria-label="Progress"></div>
+ <span class="hud">★ <span id="hStars">0</span> · <span id="hScore">0</span> pts</span>
+ <button class="ib" id="bSound" type="button" aria-label="Toggle sound">🔊</button>
+ <button class="ib" id="bMap" type="button" aria-label="Back to level map">🗺️ Map</button>
+</header>
+<main>
+ <section class="screen active panel" id="s-intro">
+  <h1>The One with the Dirty Girl</h1>
+  <p>Step into the café, pick any reel and train six critic's words: <b>gravitas, pathos, rote, acerbic, earnest, recalibration</b>. Every level is open. Play them in any order and replay freely.</p>
+  <button class="btn gold" id="bStart" type="button">Enter the café ▶</button>
+ </section>
+ <section class="screen" id="s-map"><div class="panel"><h2>Choose a reel 🎞️</h2><div class="map" id="map"></div><div id="finBtn" style="margin-top:18px"></div></div></section>
+ <section class="screen" id="s-scene"><div class="panel" id="scene"></div></section>
+ <section class="screen panel" id="s-fin"></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="panel" id="mbody"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== utilities ===== */
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function refreshIcons(){/* icons are emoji; nothing to refresh */}
+function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;$("#toasts").appendChild(t);setTimeout(function(){t.remove();},2200);}
+function popFloat(txt,neg,el){var r=(el||document.body).getBoundingClientRect(),f=document.createElement("div");f.className="float"+(neg?" n":"");f.textContent=txt;f.style.left=clamp(r.left+r.width/2-20,8,window.innerWidth-90)+"px";f.style.top=clamp(r.top,60,window.innerHeight-60)+"px";document.body.appendChild(f);setTimeout(function(){f.remove();},1000);}
+function spawnConfetti(n){var cols=["#f5c542","#7a2e2e","#3f7a55","#35576f","#fffaf0"],h="",i;var box=document.createDocumentFragment();for(i=0;i<n;i++){var d=document.createElement("i");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%5];d.style.animationDelay=Math.random()*.6+"s";box.appendChild(d);}document.body.appendChild(box);setTimeout(function(){$$(".conf").forEach(function(c){c.remove();});},3200);}
+
+/* ===== storage ===== */
+var KEY="cafe_vocab_arcade_v1";
+var save={lv:{},mute:false};
+try{var raw=localStorage.getItem(KEY);if(raw)save=JSON.parse(raw);}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+
+/* ===== audio ===== */
+var ctx=null;
+function initAudio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}}
+function tone(f,d,type,vol,when){if(!ctx||save.mute)return;var o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+(when||0);o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+.02);}
+function noiseBurst(d,vol){if(!ctx||save.mute)return;var n=ctx.sampleRate*d,b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0),i;for(i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=vol||.08;s.buffer=b;s.connect(g);g.connect(ctx.destination);s.start();}
+var sfx={click:function(){tone(520,.06,"square",.06);},flip:function(){tone(380,.08,"triangle",.08);tone(560,.08,"triangle",.08,.07);},correct:function(){tone(660,.12,"triangle",.12);tone(880,.18,"triangle",.12,.1);},wrong:function(){tone(180,.25,"sawtooth",.1);},match:function(){tone(700,.1,"sine",.12);tone(990,.15,"sine",.12,.09);},fanfare:function(){[523,659,784,1047].forEach(function(f,i){tone(f,.25,"square",.09,i*.14);});},tick:function(){tone(900,.03,"square",.04);},cheer:function(){noiseBurst(.9,.08);}};
+function renderSound(){$("#bSound").textContent=save.mute?"🔇":"🔊";}
+
+/* ===== data ===== */
+var SCENES=[
+{id:1,num:1,title:"The Blank Menu",char:"Chandler",color:"#35576f",slide:"slide-004.jpg",tag:"Fill in the blanks",obj:"Place each critic's word into the right sentence.",tip:"Click a blank, then a word. Wrong words bounce back and cost 25 points.",flavor:"Chandler: Could this review BE any more precise?"},
+{id:2,num:2,title:"Real or Delusion",char:"Ross",color:"#7a2e2e",slide:"slide-007.jpg",tag:"True or false",obj:"Judge six statements about the episode.",tip:"Read the explanation, then press NEXT. Streaks multiply points.",flavor:"Ross: We were on a break from the facts!"},
+{id:3,num:3,title:"The Gift Matrix",char:"Joey",color:"#b8892b",slide:"slide-005.jpg",tag:"Multiple choice",obj:"Answer three questions. One attempt each.",tip:"Pick carefully; there are no second chances.",flavor:"Joey: How you doin', gift detectives?"},
+{id:4,num:4,title:"Match the Meaning",char:"Monica",color:"#4d6b57",slide:"slide-009.jpg",tag:"Match the Meaning",obj:"Pair all six words with their meanings.",tip:"Click a word, then its meaning. Wrong picks clear the selection.",flavor:"Monica: Everything goes in its place!"},
+{id:5,num:5,title:"Central Perk Rush",char:"Phoebe",color:"#6a4573",slide:"slide-013.jpg",tag:"Timed bonus",obj:"Answer as many mixed questions as you can in 750 seconds.",tip:"Streaks multiply points. The timer flashes red at the end.",flavor:"Phoebe: Smelly timer, smelly timer, what are they feeding you?"}
+];
+var WORDS=[["pathos","A quality that evokes sorrow or pity"],["gravitas","Serious weight and importance"],["rote","Mechanical, predictable, unoriginal"],["acerbic","Sharp, biting, sour in tone"],["earnest","Sincere and heartfelt"],["recalibration","Adjusting something back to the right setting"]];
+var FILL=[
+["Matthew Perry's performance brings real ___ to the saddest loyalty.","pathos"],
+["The episode leaves behind the ___ tone of Season 3.","acerbic"],
+["Chandler navigates a ___ romantic trope.","rote"],
+["Season 4 adopts a lighter, more ___ storytelling style.","earnest"],
+["The critique gives the love triangle real ___.","gravitas"],
+["Ross receives a character ___ back to comic relief.","recalibration"]];
+var TF=[
+["The episode first aired on November 6, 1997.",true,"True. It was written by Shana Goldberg-Meehan and Scott Silveri."],
+["Chandler falls for Joey's new girlfriend, Kathy.",true,"True. It is the rote romantic trope the critique discusses."],
+["Cheryl's apartment is spotless and tidy.",false,"False. It is described as a biological hazard, a literal garbage dump."],
+["Phoebe lends Monica $500 for the catering business.",true,"True. The loan kickstarts Monica's culinary business."],
+["Rachel asks Phoebe to help finish her crossword.",false,"False. She refuses help and finishes it entirely on her own."],
+["Monica scrubs Cheryl's door frame over the closing credits.",true,"True. It is an early, overt sign of her OCD cleaning habits."]];
+var MC=[
+["What is the underlying message of Chandler's gift?",["I secretly love you","It's time for my date with Joey","Happy birthday from the gang"],0,"Chandler's rare Velveteen Rabbit says what he cannot."],
+["What is Joey's gift?",["A rare book","A pen that is also a clock","A bouquet"],1,"Convenient, from Office Max, at the price of a new book."],
+["Who is “The Hard-Ass” in the catering partnership?",["Monica","Rachel","Phoebe"],2,"Phoebe is assertive, demands payment and fears no conflict."]];
+var BONUS=[
+["“Acerbic” describes a tone that is…",["Sharp and biting","Warm and sleepy","Silent"],0],
+["“Earnest” means…",["Sarcastic","Sincere","Late"],1],
+["Who plays Cheryl, in her acting debut?",["Rebecca Romijn","Lisa Kudrow","Courteney Cox"],0],
+["What does Ross attack with a racket?",["A moving chip bag","A wasp","A lamp"],0],
+["“Rote” suggests something is…",["Brand new","Predictable and mechanical","Very loud"],1],
+["Who shuts the door on Monica at the end?",["Cheryl","Phoebe","Gunther"],0],
+["How many funeral guests does Monica cater for?",["20","60","200"],1],
+["“Pathos” evokes…",["Sorrow or pity","Anger","Boredom"],0],
+["Which Velveteen misspelling appears in the trivia?",["Velvetine","Velvatene","Velveting"],0],
+["“Recalibration” means…",["Erasing","Adjusting back to the right setting","Celebrating"],1]];
+var RANKS=[[0,"Café Regular"],[900,"Central Perk Barista"],[1700,"Head Critic"],[2600,"Legend of the Orange Couch"]];
+
+/* ===== image helper ===== */
+function img(src,ini,color,cls){return '<img class="'+(cls||"")+'" src="'+src+'" alt="Scene '+ini+'" loading="eager" data-ini="'+ini+'" data-c="'+color+'">';}
+document.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="IMG"&&!t.dataset.f){t.dataset.f="1";console.warn("missing asset: "+t.getAttribute("src"));t.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"><defs><linearGradient id="g"><stop offset="0" stop-color="'+(t.dataset.c||"#7a2e2e")+'"/><stop offset="1" stop-color="#2a1d17"/></linearGradient></defs><rect width="400" height="240" fill="url(#g)"/><text x="200" y="145" font-size="100" fill="#f5c542" text-anchor="middle" font-family="Georgia">'+(t.dataset.ini||"?")+'</text></svg>');}},true);
+
+/* ===== cleanup + state ===== */
+var cleanups=[];
+function setCleanup(fn){cleanups.push(fn);}
+function runCleanups(){cleanups.forEach(function(f){try{f();}catch(e){}});cleanups=[];}
+var run=null;
+function show(name){$$(".screen").forEach(function(s){s.classList.remove("active");});$("#s-"+name).classList.add("active");window.scrollTo(0,0);}
+function stats(){var s=0,p=0;Object.keys(save.lv).forEach(function(k){s+=save.lv[k].stars;p+=save.lv[k].score;});return{stars:s,score:p,done:Object.keys(save.lv).length};}
+function updateHUD(){var t=stats();$("#hStars").textContent=t.stars;$("#hScore").textContent=t.score;$("#cells").innerHTML=SCENES.map(function(s){return '<span class="cell'+(save.lv[s.id]?" done":"")+'"></span>';}).join("");}
+
+/* ===== modal ===== */
+function openModal(html){$("#mbody").innerHTML=html;$("#modal").classList.add("on");var b=$("#mbody button");if(b)b.focus();}
+function closeModal(){$("#modal").classList.remove("on");}
+
+/* ===== map ===== */
+function renderMap(){
+ $("#map").innerHTML=SCENES.map(function(s){var b=save.lv[s.id];
+  return '<button class="reel" type="button" data-lv="'+s.id+'" aria-label="Level '+s.num+': '+s.title+'">'+img(s.slide,s.title.charAt(0),s.color)+'<div><b>'+s.num+'. '+s.title+'</b><br><small>'+s.char+' · '+s.tag+'</small><br><span class="stars">'+(b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"☆☆☆")+'</span> <small>'+(b?"Best "+b.score:"Not played yet")+'</small></div></button>';
+ }).join("");
+ $("#finBtn").innerHTML=stats().done===SCENES.length?'<button class="btn gold" data-act="finale" type="button">🏆 Open the Finale</button>':'<small>Finish every reel, in any order, to unlock the finale.</small>';
+}
+function briefing(id){var s=SCENES[id-1];
+ openModal('<h2>'+s.num+'. '+s.title+'</h2><p class="say" style="--c:'+s.color+'">'+s.flavor+'</p><p><b>Goal:</b> '+s.obj+'</p><p><b>Tip:</b> '+s.tip+'</p><div class="acts"><button class="btn" data-act="go" data-lv="'+id+'" type="button">Roll tape ▶</button><button class="btn alt" data-act="close" type="button">Cancel</button></div>');}
+
+/* ===== level shell ===== */
+function award(ok,el){
+ if(ok){run.streak++;var p=100+Math.min(run.streak-1,4)*25;run.score+=p;sfx.correct();popFloat("+"+p,false,el);}
+ else{run.streak=0;run.mist++;run.score=Math.max(0,run.score-25);sfx.wrong();popFloat("−25",true,el);}
+ $("#rs").textContent=run.score;
+}
+function startLevel(id){
+ runCleanups();var s=SCENES[id-1];run={id:id,score:0,mist:0,streak:0};
+ $("#scene").innerHTML='<div class="sbar"><button class="btn alt" data-act="map" type="button">← Back to map</button><h2 style="margin:0">'+s.num+'. '+s.title+'</h2><span class="sp">Score <span id="rs">0</span></span></div><div class="scene"><div>'+img(s.slide,s.title.charAt(0),s.color)+'<p class="say" style="--c:'+s.color+'">'+s.flavor+'</p></div><div id="stage"></div></div>';
+ show("scene");
+ [gFill,gTF,gMC,gMatch,gBonus][id-1]();
+}
+function finishLevel(){
+ runCleanups();var s=SCENES[run.id-1],st=run.mist===0?3:run.mist<=2?2:1,old=save.lv[run.id];
+ if(!old||run.score>old.score||st>old.stars)save.lv[run.id]={stars:Math.max(st,old?old.stars:0),score:Math.max(run.score,old?old.score:0)};
+ persist();updateHUD();renderMap();sfx.fanfare();sfx.cheer();spawnConfetti(60);
+ openModal('<h2>Reel complete! 🎬</h2><p class="stars" style="font-size:2rem">'+"★".repeat(st)+"☆".repeat(3-st)+'</p><p>Score <b>'+run.score+'</b> · Mistakes <b>'+run.mist+'</b></p><div class="acts"><button class="btn" data-act="go" data-lv="'+run.id+'" type="button">Replay</button><button class="btn alt" data-act="map" type="button">Back to map</button></div>');
+}
+
+/* ===== mini-game 1: fill in the blanks ===== */
+function gFill(){
+ var items=FILL,sel=-1,left=items.length,bank=shuffle(items.map(function(i){return i[1];}));
+ $("#stage").innerHTML=items.map(function(it,i){return '<div class="row">'+it[0].replace("___",'<button class="blank" type="button" data-b="'+i+'" aria-label="Blank '+(i+1)+'">&nbsp;</button>')+'</div>';}).join("")+'<div class="bank">'+bank.map(function(w){return '<button class="chip" type="button" data-w="'+w+'">'+w+'</button>';}).join("")+'</div>';
+ function onClick(e){
+  var b=e.target.closest(".blank"),c=e.target.closest(".chip");
+  if(b&&!b.classList.contains("ok")){sfx.click();$$(".blank").forEach(function(x){x.classList.remove("sel");});b.classList.add("sel");sel=+b.dataset.b;}
+  else if(c&&!c.disabled){
+   if(sel<0){var f=$(".blank:not(.ok)");if(f){sel=+f.dataset.b;f.classList.add("sel");}}
+   if(items[sel][1]===c.dataset.w){var t=$('[data-b="'+sel+'"]');t.textContent=c.dataset.w;t.className="blank ok";c.disabled=true;award(true,t);sel=-1;left--;if(!left)setTimeout(finishLevel,700);}
+   else{c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");award(false,c);}
+  }
+ }
+ var st=$("#stage");st.addEventListener("click",onClick);setCleanup(function(){st.removeEventListener("click",onClick);});
+}
+
+/* ===== mini-game 2: true / false ===== */
+function gTF(){
+ var i=0,timer=null,left=600,answered=false,streak=0,st=$("#stage");
+ function stop(){clearInterval(timer);timer=null;}
+ function card(){
+  stop();answered=false;left=600;var q=TF[i];
+  st.innerHTML='<small>Statement '+(i+1)+'/'+TF.length+' · Streak ×'+Math.max(1,run.streak)+'</small><div class="tbar" id="tb"><i style="width:100%"></i></div><small id="tl">600 s</small><div class="stmt">'+q[0]+'</div><div class="acts"><button class="btn" data-a="1" type="button">✔ REAL (←)</button><button class="btn alt" data-a="0" type="button">✘ DELUSION (→)</button></div><div id="ex"></div>';
+  timer=setInterval(function(){left--;sfx.tick&&left<6&&sfx.tick();$("#tl").textContent=left+" s";$("#tb i").style.width=(left/6)+"%";if(left<=0){stop();answer(null);}},1000);
+ }
+ function answer(v){
+  if(answered)return;answered=true;stop();var q=TF[i],ok=v!==null&&(v===1)===q[1];
+  award(ok,$(".stmt"));$$("[data-a]").forEach(function(b){b.disabled=true;});
+  $("#ex").innerHTML='<div class="expl '+(ok?"good":"bad")+'"><b>'+(ok?"Correct!":v===null?"Time is up.":"Not quite.")+'</b> '+q[2]+'</div><div class="acts"><button class="btn gold" data-n="1" type="button">'+(i===TF.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div>';
+  var n=$("[data-n]");if(n)n.focus();
+ }
+ function next(){if(!answered)return;if(i===TF.length-1){finishLevel();}else{i++;card();}}
+ function onClick(e){var a=e.target.closest("[data-a]");if(a)answer(+a.dataset.a);if(e.target.closest("[data-n]"))next();}
+ function onKey(e){if(e.key==="ArrowLeft"&&!answered)answer(1);else if(e.key==="ArrowRight"&&!answered)answer(0);else if(e.key==="Enter"&&answered){e.preventDefault();next();}}
+ st.addEventListener("click",onClick);document.addEventListener("keydown",onKey);
+ setCleanup(function(){stop();st.removeEventListener("click",onClick);document.removeEventListener("keydown",onKey);});
+ card();
+}
+
+/* ===== mini-game 3: multiple choice ===== */
+function gMC(){
+ var i=0,st=$("#stage"),locked=false;
+ function q(){locked=false;var d=MC[i];st.innerHTML='<small>Question '+(i+1)+'/'+MC.length+'</small><div class="stmt">'+d[0]+'</div>'+d[1].map(function(o,j){return '<button class="opt" type="button" data-o="'+j+'">'+o+'</button>';}).join("")+'<div id="ex"></div>';}
+ function onClick(e){
+  var o=e.target.closest(".opt"),n=e.target.closest("[data-n]");
+  if(o&&!locked){locked=true;var d=MC[i],ok=+o.dataset.o===d[2];$$(".opt").forEach(function(b,j){b.disabled=true;if(j===d[2])b.classList.add("good");});if(!ok)o.classList.add("bad","shake");award(ok,o);
+   $("#ex").innerHTML='<div class="expl"><b>'+SCENES[2].char+':</b> '+(ok?"Nailed it! ":"Oh, so close. ")+d[3]+'</div><div class="acts"><button class="btn gold" data-n="1" type="button">'+(i===MC.length-1?"SEE RESULTS":"NEXT ▶")+'</button></div>';}
+  if(n){if(i===MC.length-1)finishLevel();else{i++;q();}}
+ }
+ st.addEventListener("click",onClick);setCleanup(function(){st.removeEventListener("click",onClick);});q();
+}
+
+/* ===== mini-game 4: match the meaning ===== */
+function gMatch(){
+ var st=$("#stage"),selW=null,found=0,tries=0;
+ var R=shuffle(WORDS);
+ st.innerHTML='<p>Example: <span class="eg">WORD · boasts → MEANING · proudly has</span></p><p>Pairs <b id="mf">0/6</b> · Attempts <b id="mt">0</b></p><div class="cols"><div>'+WORDS.map(function(w){return '<button class="mt" type="button" data-w="'+w[0]+'">'+w[0]+'</button>';}).join("")+'</div><div>'+R.map(function(w){return '<button class="mt" type="button" data-m="'+w[0]+'">'+w[1]+'</button>';}).join("")+'</div></div>';
+ function onClick(e){
+  var w=e.target.closest("[data-w]"),m=e.target.closest("[data-m]");
+  if(w){sfx.flip();$$("[data-w]").forEach(function(b){b.classList.remove("sel");});w.classList.add("sel");selW=w;}
+  else if(m&&selW){tries++;$("#mt").textContent=tries;
+   if(m.dataset.m===selW.dataset.w){selW.classList.remove("sel");selW.classList.add("done");m.classList.add("done");sfx.match();award(true,m);selW=null;found++;$("#mf").textContent=found+"/6";if(found===6)setTimeout(finishLevel,700);}
+   else{m.classList.add("shake");selW.classList.remove("sel");selW=null;award(false,m);setTimeout(function(){m.classList.remove("shake");},450);}}
+ }
+ st.addEventListener("click",onClick);setCleanup(function(){st.removeEventListener("click",onClick);});
+}
+
+/* ===== mini-game 5: timed bonus ===== */
+function gBonus(){
+ var st=$("#stage"),pool=shuffle(BONUS),i=0,left=750,timer,lock=false,to=null;
+ st.innerHTML='<div class="tbar" id="tb"><i style="width:100%"></i></div><small id="tl">750 s</small><div id="q"></div>';
+ timer=setInterval(function(){left--;$("#tl").textContent=left+" s · streak ×"+Math.max(1,run.streak);$("#tb i").style.width=(left/7.5)+"%";if(left<=60)$("#tb").classList.add("red");if(left<=10)sfx.tick();if(left<=0)finishLevel();},1000);
+ function q(){if(i>=pool.length){finishLevel();return;}lock=false;var d=pool[i];$("#q").innerHTML='<div class="stmt">'+d[0]+'</div>'+d[1].map(function(o,j){return '<button class="opt" type="button" data-o="'+j+'">'+o+'</button>';}).join("");}
+ function onClick(e){var o=e.target.closest(".opt");if(!o||lock)return;lock=true;var d=pool[i],ok=+o.dataset.o===d[2];$$(".opt").forEach(function(b,j){b.disabled=true;if(j===d[2])b.classList.add("good");});if(!ok)o.classList.add("bad","shake");award(ok,o);i++;to=setTimeout(q,900);}
+ st.addEventListener("click",onClick);
+ setCleanup(function(){clearInterval(timer);clearTimeout(to);st.removeEventListener("click",onClick);});q();
+}
+
+/* ===== finale ===== */
+function finale(){
+ var t=stats(),rank=RANKS.filter(function(r){return t.score>=r[0];}).pop()[1];
+ $("#s-fin").innerHTML='<h1>That\'s a wrap! 🎞️</h1><p>Total score <b>'+t.score+'</b> · Stars <b>'+t.stars+'/15</b> · Rank <b>'+rank+'</b></p>'+SCENES.map(function(s){var b=save.lv[s.id]||{stars:0,score:0};return '<div class="frow"><span>'+s.num+'. '+s.title+'</span><span class="stars">'+"★".repeat(b.stars)+"☆".repeat(3-b.stars)+' · '+b.score+'</span></div>';}).join("")+'<div class="acts"><button class="btn alt" data-act="map" type="button">Back to map</button><button class="btn" data-act="reset" type="button">⏪ Rewind the tape</button></div>';
+ show("fin");sfx.fanfare();spawnConfetti(80);
+}
+
+/* ===== global handlers ===== */
+document.addEventListener("pointerdown",initAudio,{once:true});
+document.addEventListener("click",function(e){
+ var a=e.target.closest("[data-act]"),r=e.target.closest(".reel");
+ if(r){sfx.click();briefing(+r.dataset.lv);return;}
+ if(e.target.closest("#bStart")){sfx.click();show("map");return;}
+ if(e.target.closest("#bSound")){save.mute=!save.mute;persist();renderSound();return;}
+ if(e.target.closest("#bMap")){runCleanups();closeModal();show("map");return;}
+ if(!a)return;sfx.click();var act=a.dataset.act;
+ if(act==="go"){closeModal();startLevel(+a.dataset.lv);}
+ else if(act==="close")closeModal();
+ else if(act==="map"){runCleanups();closeModal();show("map");}
+ else if(act==="finale")finale();
+ else if(act==="reset"){save.lv={};persist();updateHUD();renderMap();toast("Tape rewound!");show("map");}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if($("#modal").classList.contains("on"))closeModal();else if($("#s-scene").classList.contains("active")){runCleanups();show("map");}}});
+window.addEventListener("load",function(){setTimeout(function(){$("#pre").classList.add("out");},700);});
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Referenced assets (must sit next to this HTML file): slide-004.jpg, slide-005.jpg, slide-007.jpg, slide-009.jpg, slide-013.jpg -->
+</body>
+</html>
