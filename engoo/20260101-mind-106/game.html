@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind Your Language: Class Arcade</title>
+<style>
+:root{--wood:#2a1d14;--board:#1f3a2e;--chalk:#f3f1e7;--paper:#f0e4c8;--ink:#2b2118;--gold:#e0a526;--brick:#b5382f;--teal:#2f7f7a;--ok:#3a9a4a;--bad:#d24a3f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--wood) radial-gradient(circle at 50% 0,#4a3524,#1b120c 70%);color:var(--chalk);font:18px/1.5 Georgia,serif;overflow-x:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.tw{font-family:"Courier New",Courier,monospace;font-weight:700}
+.btn{background:var(--gold);color:#2b1c00;border:0;border-radius:6px;padding:11px 22px;font-weight:700;box-shadow:0 5px 0 #8a6210;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a6210}
+.btn.alt{background:var(--chalk);box-shadow:0 5px 0 #9a9686}
+#pre{position:fixed;inset:0;z-index:100;background:#120c07;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:transform .8s cubic-bezier(.7,0,.3,1)}
+#pre.out{transform:translateY(-105%)}
+#pre h1{font-size:clamp(26px,6vw,48px);margin:0;text-align:center;color:var(--gold)}
+#pre .btn{font-size:26px;padding:16px 40px;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.6}}
+header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 14px;background:#150e09;border-bottom:3px solid var(--gold)}
+.brand{font-size:16px;color:var(--gold)}
+.cells{display:flex;gap:6px}
+.cell{width:16px;height:16px;border:2px solid var(--gold);border-radius:3px}
+.cell.done{background:var(--gold)}
+.hud{display:flex;gap:8px;align-items:center}
+.hud button{background:#2d2016;border:2px solid var(--gold);border-radius:6px;padding:3px 10px}
+main{padding:70px 14px 30px;max-width:1000px;margin:0 auto}
+.screen{display:none}
+.screen.active{display:block;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.board{background:var(--board);border:10px solid #6b4a2c;border-radius:6px;padding:22px;box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+.paper{background:var(--paper);color:var(--ink);border-radius:6px;padding:16px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.hero img,.sc img{width:100%;border-radius:6px;display:block;border:5px solid #fff}
+.hero{text-align:center}
+.hero h2{font-size:clamp(26px,5vw,44px);margin:.5em 0 .2em;color:var(--gold)}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:16px}
+.reel{padding:0;overflow:hidden;text-align:left;border:0;display:block;width:100%}
+.reel img{width:100%;height:120px;object-fit:cover;display:block}
+.reel div{padding:10px 12px}
+.reel:hover{transform:rotate(-1deg) translateY(-3px)}
+.stars{color:var(--gold);letter-spacing:3px;text-shadow:0 1px 0 #7a5a10}
+.sc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar{height:14px;background:#0d1a14;border-radius:8px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:100%;background:var(--gold);transition:width .25s linear}
+.bar.red i{background:var(--bad);animation:blink .5s infinite}
+.card{font-size:22px;text-align:center;padding:24px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:6px;border:3px solid var(--ink);background:#fff8e6;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.ok,.chip.ok,.pair.ok{background:var(--ok);border-color:#1f6b2d;color:#fff}
+.opt.no,.pair.no{background:var(--bad);border-color:#8d2a22;color:#fff;animation:shake .4s}
+.expl{margin-top:12px;padding:12px;background:#fff8e6;border-left:6px solid var(--teal);border-radius:4px}
+.blank{min-width:90px;border:0;border-bottom:4px dashed var(--brick);background:#fff8e6;color:var(--ink);padding:0 8px;font-weight:700}
+.blank.sel{background:#ffe29a}
+.blank.ok{border-bottom:4px solid var(--ok);color:var(--ok)}
+.chip{margin:5px;padding:9px 16px;border-radius:20px;border:3px solid var(--ink);background:#fff8e6;color:var(--ink);font-weight:700}
+.chip:disabled{opacity:.4}
+.chip.shake,.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.cols{grid-template-columns:1fr}}
+.pair{display:block;width:100%;margin:6px 0;padding:10px;border-radius:6px;border:3px solid var(--ink);background:#fff8e6;color:var(--ink);text-align:left}
+.pair.sel{background:#ffe29a;border-color:var(--brick)}
+.pair:disabled{cursor:default}
+.demo{font-size:15px;background:#e5d6b0;padding:8px 12px;border-radius:4px;margin-bottom:10px}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal[hidden]{display:none}
+.box{background:var(--paper);color:var(--ink);border:6px solid var(--gold);border-radius:8px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto;animation:in .3s}
+.box h3{margin:0 0 8px;font-size:26px;color:var(--brick)}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:6px}
+.toast{background:var(--gold);color:#2b1c00;padding:8px 16px;border-radius:6px;font-weight:700;animation:in .3s}
+.pf{position:fixed;z-index:80;font:700 24px "Courier New",monospace;color:var(--gold);pointer-events:none;animation:up .9s forwards;transform:translateX(-50%)}
+.pf.bad{color:var(--bad)}
+@keyframes up{to{transform:translate(-50%,-50px);opacity:0}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:95;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:10px;height:14px;animation:fall 2s linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(720deg)}}
+table{width:100%;border-collapse:collapse;color:var(--ink);background:var(--paper)}
+td,th{padding:8px;border-bottom:2px solid #c8b78d;text-align:left}
+.rank{font-size:34px;color:var(--gold);margin:10px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre"><h1 class="tw">MIND YOUR LANGUAGE<br>CLASS ARCADE</h1><button class="btn tw" id="playBtn" type="button" aria-label="Start the game">PLAY ▶</button></div>
+<header>
+  <span class="brand tw">📼 CLASS ARCADE</span>
+  <div class="cells" id="cells" aria-label="Level progress"></div>
+  <div class="hud tw"><span id="score" aria-live="polite">0</span><button id="soundBtn" type="button" aria-label="Toggle sound">🔊</button><button id="mapBtn" type="button" aria-label="Back to level map">🗺️</button></div>
+</header>
+<main>
+  <section class="screen active board" id="intro"><div class="hero">
+    <img src="slide-001.jpg" alt="Mind Your Language chalkboard title card" loading="eager" data-ph="">
+    <h2 class="tw">Come Back, All Is Forgiven</h2>
+    <p>Mr. Brown has been fired and the class is on strike. Help the students survive idioms, sound traps and birthday gifts. Play the five levels in any order.</p>
+    <button class="btn tw" id="startBtn" type="button">OPEN THE CLASSROOM</button></div></section>
+  <section class="screen" id="map"><div class="board"><h2 class="tw" style="margin-top:0;color:var(--gold)">Level Map</h2><p>Every level is open. Pick any reel.</p><div class="map" id="mapGrid"></div><div class="row"><button class="btn tw" id="finBtn" type="button" hidden>FINAL SCENE ▶</button></div></div></section>
+  <section class="screen" id="scene"><div class="board"><div class="sc-top"><button class="btn alt tw" id="backBtn" type="button">◀ MAP</button><b class="tw" id="scTitle"></b><span class="tw" id="scScore">0</span></div><div id="arena"></div></div></section>
+  <section class="screen board" id="finale"><div id="finBody"></div></section>
+</main>
+<div id="modal" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+
+/* ===== utilities ===== */
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function refreshIcons(){/* emoji icons only, nothing to refresh */}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;$("#toasts").appendChild(t);setTimeout(()=>t.remove(),2200);}
+function popFloat(txt,el,cls){const r=el.getBoundingClientRect(),p=document.createElement("div");p.className="pf "+(cls||"");p.textContent=txt;p.style.left=(r.left+r.width/2)+"px";p.style.top=r.top+"px";document.body.appendChild(p);setTimeout(()=>p.remove(),900);}
+function spawnConfetti(){
+  if(reduce)return;
+  const cols=["#e0a526","#b5382f","#2f7f7a","#f3f1e7","#3a9a4a"];let h="";
+  for(let i=0;i<60;i++)h+='<i style="left:'+Math.random()*100+'%;background:'+cols[i%5]+';--dx:'+Math.round((Math.random()-.5)*240)+'px;animation-delay:'+(Math.random()*.5).toFixed(2)+'s"></i>';
+  const c=document.createElement("div");c.className="confetti";c.innerHTML=h;document.body.appendChild(c);setTimeout(()=>c.remove(),3000);
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* ===== data ===== */
+const SCENES=[
+ {id:"fate",num:1,title:"Fate or Feet",char:"Juan",color:"#b5651d",slide:"slide-007.jpg",tag:"Fill in the blanks",type:"fill",obj:"Complete the sentences with the right words. Wrong words bounce back and cost points.",tip:"English spelling and sound rarely match. The silent E changes the vowel.",flavor:"“No Juan, those are feet.”"},
+ {id:"fired",num:2,title:"How to Get Fired",char:"Miss Courtney",color:"#6b3f6e",slide:"slide-008.jpg",tag:"True or false",type:"tf",obj:"Judge five statements. Read each explanation, then press NEXT.",tip:"Idioms cannot be decoded word by word. Context decides.",flavor:"“I fail to see how the passing of years can be an occasion for rejoicing.”"},
+ {id:"gifts",num:3,title:"The Birthday Gifts",char:"Mr. Brown",color:"#a8322d",slide:"slide-006.jpg",tag:"Multiple choice",type:"mc",obj:"Answer three questions about the gifts. You get one attempt each.",tip:"Literal translation is logical, yet often wrong in English.",flavor:"“How very… thoughtful.”"},
+ {id:"words",num:4,title:"Close but Hilariously Wrong",char:"Ali",color:"#2f7f7a",slide:"slide-009.jpg",tag:"Match the meaning",type:"match",obj:"Match each expression to its meaning. Find all six pairs.",tip:"Learn idioms as whole phrases with their stories.",flavor:"“It is a rumbling tummy!”"},
+ {id:"strike",num:5,title:"The Silent Strike",char:"The Class",color:"#3a6b2f",slide:"slide-010.jpg",tag:"Timed bonus round",type:"bonus",obj:"Answer questions from every level before the clock runs out. Streaks multiply points.",tip:"Quick recall beats slow translation.",flavor:"Passive resistance: the class refuses to speak."}
+];
+const FILL={text:["Juan confuses [0] (destiny) with [1] (the plural of foot).","Adding a magic [2] turns the flat A in FAT into the long A in FATE.","English phonetics are famously [3], so minimal pairs are a nightmare for learners."],ans:["fate","feet","E","inconsistent"],bank:["fate","feet","E","inconsistent","bullet","onions"]};
+const TF=[
+ {s:"Being “given the boot” means someone hands you a pair of shoes.",a:false,x:"It is an idiom meaning you were fired from a job. Juan reads it literally."},
+ {s:"Miss Courtney fires Mr. Brown because his trial month is over.",a:true,x:"Correct. Miss Hardacre then replaces him."},
+ {s:"Ali turns “vowel” into “bowel”.",a:true,x:"Correct. One altered consonant becomes a rumbling tummy."},
+ {s:"The students end the strike by shouting at Miss Hardacre.",a:false,x:"They stay silent. Passive resistance is the whole point."},
+ {s:"“My engagement is terminated” means a wedding is cancelled.",a:false,x:"It means an employment contract has ended, not a betrothal."}
+];
+const MC=[
+ {q:"Why does Juan give Mr. Brown a “waterfall pen”?",o:["He translated the Spanish pluma estilográfica word for word","The pen was waterproof","It is a famous British brand"],a:0,ok:"Juan: “Sí! Perfectly logical!”",no:"Juan: “But señor, it is a waterfall pen!”"},
+ {q:"What does Mr. Brown politely think “Grosse Strudel” means?",o:["A large pastry","A disgusting strudel","A German birthday song"],a:1,ok:"Mr. Brown: “Anna meant large, of course.”",no:"Mr. Brown heard English slang for disgusting."},
+ {q:"Ali’s “Harrods voucher” is really for…",o:["A luxury Knightsbridge store","Arrids of Camden, a cheap secondhand shop","A perfume counter"],a:1,ok:"Ali: “A great bargain!”",no:"Ali confused a cheap shop with a luxury department store."}
+];
+const PAIRS=[["given the boot","fired from a job"],["given the bullet","fired immediately"],["engagement is terminated","employment contract ended"],["to crack the whip","force people to work hard and obey"],["to keep someone on their toes","keep someone alert and ready"],["to coin a phrase","invent or use a well-known saying"]];
+const BONUS=[
+ {q:"“Given the boot” means…",o:["fired","given shoes","kicked a ball"],a:0},
+ {q:"Fate and feet are an example of a…",o:["minimal pair","metaphor","proverb"],a:0},
+ {q:"“Trade onions” should be…",o:["trade unions","trade unions’ onions","tray unions"],a:0},
+ {q:"The students’ strategy against Miss Hardacre is a…",o:["silent strike","loud parade","food fight"],a:0},
+ {q:"“To keep someone on their toes” means…",o:["keep them alert","trip them","make them dance"],a:0},
+ {q:"Which linguist’s hypothesis is linked to the show?",o:["Krashen","Chomsky","Saussure"],a:0},
+ {q:"One altered consonant turns “elected” into…",o:["erected","selected","rejected"],a:0},
+ {q:"Which principal wants to fire Mr. Brown?",o:["Miss Courtney","Miss Hardacre","Giovanni"],a:0}
+];
+const RANKS=[[0,"Truant"],[700,"Pupil"],[1500,"Star Student"],[2300,"Head of the Class"]];
+
+/* ===== storage ===== */
+const KEY="mind-your-language-game.v1";
+let save={lv:{},mute:false};
+try{const r=localStorage.getItem(KEY);if(r)save=Object.assign(save,JSON.parse(r));}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+
+/* ===== sound ===== */
+let ac=null;
+function initAudio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}}
+function tone(f,d,type,vol,when){
+  if(!ac||save.mute)return;
+  const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||"sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.15,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02);
+}
+function noiseBurst(dur,vol){
+  if(!ac||save.mute)return;
+  const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol||.1;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start();
+}
+const SND={
+ click(){tone(600,.06,"square",.06);},
+ flip(){tone(400,.08,"triangle",.12);tone(700,.08,"triangle",.1,.07);},
+ correct(){tone(660,.12,"triangle",.15);tone(880,.18,"triangle",.15,.1);},
+ wrong(){tone(180,.3,"sawtooth",.1);},
+ match(){tone(520,.1,"sine",.15);tone(780,.15,"sine",.15,.08);},
+ fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,"triangle",.15,i*.14));},
+ tick(){tone(1000,.03,"square",.04);},
+ cheer(){noiseBurst(.8,.1);SND.fanfare();}
+};
+
+/* ===== state and cleanup ===== */
+let cleanup=null,timers=[],cur=null,live=0,mistakes=0;
+function setCleanup(fn){runCleanup();cleanup=fn;}
+function runCleanup(){timers.forEach(t=>{clearTimeout(t);clearInterval(t);});timers=[];if(cleanup){try{cleanup();}catch(e){}cleanup=null;}}
+function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
+function every(fn,ms){const t=setInterval(fn,ms);timers.push(t);return t;}
+
+/* ===== images ===== */
+function ph(initial,color){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"><defs><linearGradient id="g"><stop offset="0" stop-color="'+color+'"/><stop offset="1" stop-color="#1f3a2e"/></linearGradient></defs><rect width="400" height="240" fill="url(#g)"/><text x="200" y="145" font-size="100" text-anchor="middle" fill="#f3f1e7" font-family="Courier New">'+esc(initial)+'</text></svg>';
+  return "data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,"%27");
+}
+function img(file,initial,color,alt){
+  return '<img src="'+file+'" alt="'+esc(alt)+'" loading="eager" data-ph="'+ph(initial,color)+'" onerror="this.onerror=null;console.warn(\'missing asset: \'+this.getAttribute(\'src\'));this.src=this.dataset.ph">';
+}
+
+/* ===== shell ===== */
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));window.scrollTo(0,0);}
+function openModal(html){const m=$("#modal");m.innerHTML='<div class="box" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false;const b=$("button",m);if(b)b.focus();}
+function closeModal(){const m=$("#modal");m.hidden=true;m.innerHTML="";}
+function best(id){return save.lv[id]||null;}
+function allDone(){return SCENES.every(s=>best(s.id));}
+function totalScore(){return SCENES.reduce((n,s)=>{const b=best(s.id),bs=b?b.score:0;return n+(cur&&cur.id===s.id&&$("#scene").classList.contains("active")?Math.max(bs,live):bs);},0);}
+function updateHUD(){
+  $("#cells").innerHTML=SCENES.map(s=>'<span class="cell'+(best(s.id)?" done":"")+'" title="'+esc(s.title)+'"></span>').join("");
+  $("#score").textContent=totalScore();
+  $("#scScore").textContent=live+" pts";
+}
+function renderSound(){$("#soundBtn").textContent=save.mute?"🔇":"🔊";$("#soundBtn").setAttribute("aria-pressed",save.mute?"true":"false");}
+function renderMap(){
+  $("#mapGrid").innerHTML=SCENES.map(s=>{
+    const b=best(s.id),st=b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"☆☆☆";
+    return '<button class="paper reel" type="button" data-id="'+s.id+'" aria-label="Level '+s.num+': '+esc(s.title)+'">'+img(s.slide,String(s.num),s.color,s.title)+'<div><b class="tw">'+s.num+'. '+esc(s.title)+'</b><br><small>'+esc(s.char)+' · '+esc(s.tag)+'</small><br><span class="stars">'+st+'</span> <small>'+(b?"best "+b.score:"not played")+'</small></div></button>';
+  }).join("");
+  $("#finBtn").hidden=!allDone();
+}
+function toMap(){runCleanup();closeModal();cur=null;live=0;renderMap();updateHUD();show("map");}
+
+/* ===== level flow ===== */
+function openLevel(id){
+  cur=SCENES.find(s=>s.id===id);
+  openModal('<h3 class="tw">Level '+cur.num+': '+esc(cur.title)+'</h3><p><b>'+esc(cur.tag)+'</b> with '+esc(cur.char)+'</p><p>'+esc(cur.obj)+'</p><p>💡 '+esc(cur.tip)+'</p><p><i>'+esc(cur.flavor)+'</i></p><div class="row"><button class="btn tw" data-act="go" type="button">START ▶</button><button class="btn alt tw" data-act="cancel" type="button">CANCEL</button></div>');
+}
+function startLevel(){
+  closeModal();live=0;mistakes=0;show("scene");
+  $("#scTitle").textContent=cur.num+". "+cur.title;
+  $("#arena").innerHTML="";
+  updateHUD();
+  GAMES[cur.type]($("#arena"));
+}
+function addScore(n){live=clamp(live+n,0,99999);updateHUD();}
+function finish(){
+  runCleanup();
+  const stars=mistakes===0?3:mistakes<=2?2:1,prev=best(cur.id);
+  if(!prev||live>prev.score||stars>prev.stars)save.lv[cur.id]={score:Math.max(live,prev?prev.score:0),stars:Math.max(stars,prev?prev.stars:0)};
+  persist();SND.cheer();spawnConfetti();
+  openModal('<h3 class="tw">Level complete!</h3><p class="stars" style="font-size:34px">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</p><p>Score: <b>'+live+'</b><br>Mistakes: <b>'+mistakes+'</b></p><div class="row"><button class="btn tw" data-act="map" type="button">BACK TO MAP</button><button class="btn alt tw" data-act="replay" type="button">REPLAY</button></div>');
+  renderMap();updateHUD();
+}
+
+/* ===== mini-games ===== */
+const GAMES={
+ fill(root){
+  const filled={};let sel=0,n=0,k=0;
+  let h='<div class="paper card" style="text-align:left;line-height:2.2">';
+  FILL.text.forEach(t=>{h+='<p>'+esc(t).replace(/\[(\d)\]/g,(m,i)=>'<button class="blank'+(i==="0"?" sel":"")+'" type="button" data-i="'+i+'" aria-label="Blank '+(+i+1)+'">____</button>')+'</p>';});
+  h+='</div><div class="row" id="bank">'+shuffle(FILL.bank).map(w=>'<button class="chip" type="button" data-w="'+esc(w)+'">'+esc(w)+'</button>').join("")+'</div>';
+  root.innerHTML=h;
+  const onClick=e=>{
+    const bl=e.target.closest(".blank"),ch=e.target.closest(".chip");
+    if(bl&&!filled[bl.dataset.i]){sel=+bl.dataset.i;$$(".blank",root).forEach(b=>b.classList.toggle("sel",b===bl));SND.click();}
+    if(ch&&!ch.disabled){
+      if(filled[sel]!==undefined)sel=[0,1,2,3].find(i=>filled[i]===undefined);
+      const b=$('.blank[data-i="'+sel+'"]',root);
+      if(ch.dataset.w===FILL.ans[sel]){
+        filled[sel]=1;b.textContent=ch.dataset.w;b.classList.add("ok");b.classList.remove("sel");ch.disabled=true;ch.classList.add("ok");
+        addScore(100);popFloat("+100",b);SND.correct();n++;
+        const nx=[0,1,2,3].find(i=>filled[i]===undefined);
+        if(nx===undefined)later(finish,800);else{sel=nx;$$(".blank",root).forEach(x=>x.classList.toggle("sel",+x.dataset.i===nx));}
+      }else{
+        mistakes++;addScore(-25);popFloat("-25",ch,"bad");SND.wrong();
+        ch.classList.remove("shake");void ch.offsetWidth;ch.classList.add("shake");
+      }
+    }
+  };
+  root.addEventListener("click",onClick);
+  setCleanup(()=>root.removeEventListener("click",onClick));
+ },
+
+ tf(root){
+  const TOTAL=600;let i=0,streak=0,left=TOTAL,answered=false;
+  function card(){
+    answered=false;left=TOTAL;
+    const q=TF[i];
+    root.innerHTML='<div class="tw">Statement '+(i+1)+'/'+TF.length+' · streak x'+(1+Math.min(streak,4))+'</div><div class="bar" id="tb"><i></i></div><div class="paper card" id="tq">'+esc(q.s)+'</div><div class="row"><button class="btn tw" data-a="1" type="button">◀ TRUE</button><button class="btn alt tw" data-a="0" type="button">FALSE ▶</button></div><div id="ex"></div>';
+  }
+  function tick(){
+    if(answered)return;
+    left--;const f=$("#tb i",root);if(f)f.style.width=(left/TOTAL*100)+"%";
+    if(left<=0)answer(null);
+  }
+  function answer(v){
+    if(answered)return;answered=true;
+    const q=TF[i],ok=v!==null&&(v===q.a);
+    if(ok){streak++;const p=100*(1+Math.min(streak-1,3)*.25);addScore(Math.round(p));popFloat("+"+Math.round(p),$("#tq",root));SND.correct();}
+    else{streak=0;mistakes++;addScore(-25);popFloat("-25",$("#tq",root),"bad");SND.wrong();}
+    $$("[data-a]",root).forEach(b=>{b.disabled=true;if(+b.dataset.a===(q.a?1:0))b.classList.add("ok");else if(v!==null&&+b.dataset.a===v)b.classList.add("no");});
+    $("#ex",root).innerHTML='<div class="expl paper">'+(v===null?"Time is up. ":ok?"Correct. ":"Not quite. ")+esc(q.x)+'</div><div class="row"><button class="btn tw" data-next="1" type="button">'+(i===TF.length-1?"SEE RESULTS":"NEXT")+' ▶</button></div>';
+    const nb=$("[data-next]",root);if(nb)nb.focus();
+  }
+  function next(){if(!answered)return;if(i>=TF.length-1){finish();return;}i++;card();}
+  const onClick=e=>{const a=e.target.closest("[data-a]");if(a&&!answered){answer(+a.dataset.a===1);return;}if(e.target.closest("[data-next]"))next();};
+  const onKey=e=>{
+    if(!answered){if(e.key==="ArrowLeft")answer(true);if(e.key==="ArrowRight")answer(false);}
+    else if(e.key==="Enter"&&!e.target.closest("[data-next]")){e.preventDefault();next();}
+  };
+  root.addEventListener("click",onClick);document.addEventListener("keydown",onKey);
+  setCleanup(()=>{root.removeEventListener("click",onClick);document.removeEventListener("keydown",onKey);});
+  card();every(tick,1000);
+ },
+
+ mc(root){
+  let i=0,done=false;
+  function render(){
+    done=false;const q=MC[i];
+    root.innerHTML='<div class="tw">Question '+(i+1)+'/'+MC.length+'</div><div class="paper card" style="text-align:left">'+esc(q.q)+'</div>'+q.o.map((o,j)=>'<button class="opt" type="button" data-j="'+j+'">'+esc(o)+'</button>').join("")+'<div id="ex"></div>';
+  }
+  const onClick=e=>{
+    const o=e.target.closest(".opt");
+    if(o&&!done){
+      done=true;const q=MC[i],j=+o.dataset.j,ok=j===q.a;
+      $$(".opt",root).forEach((b,k)=>{b.disabled=true;if(k===q.a)b.classList.add("ok");else if(k===j)b.classList.add("no");});
+      if(ok){addScore(150);popFloat("+150",o);SND.correct();}else{mistakes++;addScore(-25);popFloat("-25",o,"bad");SND.wrong();}
+      $("#ex",root).innerHTML='<div class="expl paper">'+esc(ok?q.ok:q.no)+'</div><div class="row"><button class="btn tw" data-next="1" type="button">'+(i===MC.length-1?"SEE RESULTS":"NEXT")+' ▶</button></div>';
+      $("[data-next]",root).focus();return;
+    }
+    if(e.target.closest("[data-next]")){if(i>=MC.length-1)finish();else{i++;render();}}
+  };
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));
+  render();
+ },
+
+ match(root){
+  let selL=null,found=0,tries=0;
+  const L=shuffle(PAIRS.map((p,i)=>[p[0],i])),R=shuffle(PAIRS.map((p,i)=>[p[1],i]));
+  root.innerHTML='<div class="demo tw">Example: WORD · boasts → MEANING · proudly has</div><div class="tw" id="cnt">Pairs 0/6 · attempts 0</div><div class="cols"><div>'+L.map(p=>'<button class="pair" type="button" data-s="l" data-k="'+p[1]+'">'+esc(p[0])+'</button>').join("")+'</div><div>'+R.map(p=>'<button class="pair" type="button" data-s="r" data-k="'+p[1]+'">'+esc(p[0])+'</button>').join("")+'</div></div>';
+  const cnt=()=>{$("#cnt",root).textContent="Pairs "+found+"/6 · attempts "+tries;};
+  const onClick=e=>{
+    const b=e.target.closest(".pair");if(!b||b.disabled)return;
+    if(b.dataset.s==="l"){$$('[data-s="l"]',root).forEach(x=>x.classList.remove("sel"));selL=b;b.classList.add("sel");SND.click();return;}
+    if(!selL){toast("Pick an expression on the left first");return;}
+    tries++;
+    if(selL.dataset.k===b.dataset.k){
+      [selL,b].forEach(x=>{x.classList.remove("sel");x.classList.add("ok");x.disabled=true;});
+      found++;addScore(100);popFloat("+100",b);SND.match();selL=null;cnt();
+      if(found===6)later(finish,800);
+    }else{
+      mistakes++;addScore(-25);popFloat("-25",b,"bad");SND.wrong();
+      [selL,b].forEach(x=>{x.classList.add("no");later(()=>x.classList.remove("no"),450);});
+      selL.classList.remove("sel");selL=null;cnt();
+    }
+  };
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));
+ },
+
+ bonus(root){
+  const TOTAL=750;let left=TOTAL,i=0,streak=0,locked=false;
+  const Q=shuffle(BONUS);
+  function render(){
+    locked=false;const q=Q[i],opts=shuffle(q.o.map((o,j)=>[o,j]));
+    root.innerHTML='<div class="tw" id="tm"></div><div class="bar" id="tb"><i></i></div><div class="tw">Question '+(i+1)+'/'+Q.length+' · streak x'+(1+Math.floor(streak/2))+'</div><div class="paper card">'+esc(q.q)+'</div>'+opts.map(o=>'<button class="opt" type="button" data-j="'+o[1]+'">'+esc(o[0])+'</button>').join("");
+    paint();
+  }
+  function paint(){
+    const tm=$("#tm",root),tb=$("#tb",root);if(!tm)return;
+    tm.textContent="⏱ "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+    $("i",tb).style.width=(left/TOTAL*100)+"%";tb.classList.toggle("red",left<=60);
+  }
+  function tick(){left--;paint();if(left<=60&&left>0)SND.tick();if(left<=0)finish();}
+  const onClick=e=>{
+    const o=e.target.closest(".opt");if(!o||locked)return;locked=true;
+    const q=Q[i],ok=+o.dataset.j===q.a;
+    $$(".opt",root).forEach(b=>{b.disabled=true;if(+b.dataset.j===q.a)b.classList.add("ok");});
+    if(ok){streak++;const p=50+Math.min(streak,6)*25;addScore(p);popFloat("+"+p,o);SND.correct();}
+    else{streak=0;mistakes++;addScore(-25);o.classList.add("no");popFloat("-25",o,"bad");SND.wrong();}
+    later(()=>{if(i>=Q.length-1)finish();else{i++;render();}},800);
+  };
+  root.addEventListener("click",onClick);setCleanup(()=>root.removeEventListener("click",onClick));
+  render();every(tick,1000);
+ }
+};
+
+/* ===== finale ===== */
+function renderFinale(){
+  const total=SCENES.reduce((n,s)=>n+(best(s.id)?best(s.id).score:0),0),stars=SCENES.reduce((n,s)=>n+(best(s.id)?best(s.id).stars:0),0);
+  let rank=RANKS[0][1];RANKS.forEach(r=>{if(total>=r[0])rank=r[1];});
+  $("#finBody").innerHTML='<div class="hero">'+img("slide-015.jpg","★","#b5382f","The Ultimate Lesson")+'<h2 class="tw">Class dismissed!</h2><p>Perfect grammar is a worthy goal, but effective communication is about human connection.</p><div class="rank tw">Rank: '+esc(rank)+'</div><p>Total score <b>'+total+'</b> · stars <b class="stars">'+stars+'/15</b></p></div><table><thead><tr><th>Level</th><th>Stars</th><th>Best</th></tr></thead><tbody>'+SCENES.map(s=>{const b=best(s.id)||{stars:0,score:0};return '<tr><td>'+s.num+'. '+esc(s.title)+'</td><td class="stars">'+"★".repeat(b.stars)+'</td><td>'+b.score+'</td></tr>';}).join("")+'</tbody></table><div class="row"><button class="btn alt tw" id="mapBack" type="button">MAP</button><button class="btn tw" id="rewind" type="button">⏪ REWIND THE TAPE</button></div>';
+  show("finale");SND.fanfare();spawnConfetti();
+}
+
+/* ===== handlers ===== */
+$("#playBtn").addEventListener("click",()=>{initAudio();SND.fanfare();$("#pre").classList.add("out");$("#startBtn").focus();});
+$("#startBtn").addEventListener("click",()=>{SND.click();show("map");});
+$("#mapGrid").addEventListener("click",e=>{const r=e.target.closest(".reel");if(r){SND.flip();openLevel(r.dataset.id);}});
+$("#modal").addEventListener("click",e=>{
+  const a=e.target.closest("[data-act]");if(!a)return;SND.click();
+  if(a.dataset.act==="go")startLevel();
+  if(a.dataset.act==="cancel")closeModal();
+  if(a.dataset.act==="map")toMap();
+  if(a.dataset.act==="replay"){startLevel();}
+});
+$("#backBtn").addEventListener("click",toMap);
+$("#mapBtn").addEventListener("click",()=>{if($("#intro").classList.contains("active"))return;toMap();});
+$("#soundBtn").addEventListener("click",()=>{save.mute=!save.mute;persist();renderSound();initAudio();SND.click();});
+$("#finBtn").addEventListener("click",renderFinale);
+$("#finBody").addEventListener("click",e=>{
+  if(e.target.id==="mapBack")toMap();
+  if(e.target.id==="rewind"){save.lv={};persist();toast("Tape rewound");toMap();}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#modal").hidden)closeModal();else if($("#scene").classList.contains("active"))toMap();}});
+$$(".hero img").forEach(im=>{im.dataset.ph=ph("M","#2a6b4a");im.setAttribute("onerror","this.onerror=null;console.warn('missing asset: '+this.getAttribute('src'));this.src=this.dataset.ph");if(im.complete&&!im.naturalWidth)im.src=im.dataset.ph;});
+
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+<!-- Referenced assets (place next to this file): slide-001.jpg, slide-006.jpg, slide-007.jpg, slide-008.jpg, slide-009.jpg, slide-010.jpg, slide-015.jpg -->
+</body>
+</html>
