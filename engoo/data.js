@@ -154,6 +154,7 @@ const LESSONS = [
   { date: '2026-12-15', host: 'Katarina', title: 'Friends (S4E03)', url: './20261215-friends-403/index.html' },
   { date: '2026-12-16', host: 'Katarina', title: 'How To Win by Dale Carnegi', url: './20261216-how-to-win-dale-carnegi/index.html' },
   { date: '2026-12-17', host: 'Katarina', title: 'Friends (S4E04)', url: './20261217-friends-404/index.html' },
+  { date: '2026-12-18', host: 'Renee', title: 'Sitcom to English Lesson', url: './20261218-sitcom-to-english-lesson/index.html' },
   { date: '2026-12-18', host: '', title: 'Friends (S4E05)', url: './20261218-friends-405/index.html' },
   { date: '2026-12-21', host: '', title: 'Friends (S4E06)', url: './20261221-friends-406/index.html' },
 
