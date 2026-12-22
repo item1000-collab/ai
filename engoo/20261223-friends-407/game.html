@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montmartre Vocab Studio: Friends S4 E7</title>
+<style>
+/* ===== theme ===== */
+:root{--bg:#241a33;--paper:#fbf4ea;--ink:#2d1b24;--rose:#a3385a;--gold:#f2bd45;--ok:#1d7a40;--no:#b02a2a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--paper);font:17px/1.55 "Trebuchet MS",sans-serif;background:radial-gradient(circle at 80% 0,#f2bd4544,transparent 40%),linear-gradient(#3b2a52,var(--bg));background-attachment:fixed}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.2;margin:.4em 0}
+header{position:sticky;top:0;z-index:5;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.6rem 1rem;background:#160f22ee}
+main{max-width:56rem;margin:auto;padding:1rem}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:.6rem 1rem;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #0006}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:default;opacity:.6}
+:focus-visible{outline:3px solid #6fd0ff;outline-offset:3px}
+.go{background:var(--gold);font-weight:700}
+img{display:block;width:100%;height:auto;border-radius:10px}
+.screen{display:none}.screen.active{display:block;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.center{text-align:center}
+.cell{display:inline-block;width:14px;height:14px;margin:0 2px;border-radius:50%;background:#ffffff33}.cell.on{background:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+.reel{display:block;text-align:left;padding:.7rem;border-top:8px solid var(--c)}
+.reel b,.reel span{display:block}
+.panel{background:var(--paper);color:var(--ink);border-radius:18px;padding:1.2rem;box-shadow:0 8px 0 #0005}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}
+.col{display:grid;gap:.5rem;align-content:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.panel button{border:2px solid #d8c8d9}
+.blank{min-width:7rem;border-style:dashed!important;padding:.1rem .6rem}
+.sel{background:var(--gold)!important}
+button.ok{background:var(--ok);color:#fff;opacity:1}button.no{background:var(--no);color:#fff;opacity:1}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.bar{height:12px;border-radius:9px;background:#ddd;overflow:hidden}.bar i{display:block;height:100%;background:var(--rose)}
+.hot{color:var(--no);animation:flash .7s infinite}.hot+.bar i{background:var(--no)}
+@keyframes flash{50%{opacity:.35}}
+dialog{max-width:30rem;width:92%;border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:1.2rem}
+dialog::backdrop{background:#0009}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);z-index:20;background:var(--gold);color:var(--ink);padding:.5rem 1.2rem;border-radius:30px}
+#toast:empty{display:none}
+.float{position:fixed;top:30%;left:50%;z-index:20;font:700 2rem Georgia;color:var(--gold);text-shadow:0 2px 6px #000;pointer-events:none;animation:up .9s forwards}
+@keyframes up{to{opacity:0;transform:translateY(-70px)}}
+.bit{position:fixed;top:-12px;width:9px;height:14px;z-index:20;pointer-events:none;animation:fall 2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(700deg)}}
+#pre{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:var(--bg);font:700 2.5rem Georgia;color:var(--gold);transition:transform .7s}
+#pre.gone{transform:translateY(-101%);visibility:hidden;transition:transform .7s,visibility 0s .7s}
+table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid #ccb;text-align:left}
+@media (max-width:520px){.two{gap:.4rem;font-size:.9rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pre" aria-hidden="true">PLAY ▶</div>
+<header>
+<strong>🎨 Montmartre Vocab Studio</strong>
+<span id="cells" role="img"></span>
+<span id="score" aria-live="polite"></span>
+<span><button id="sound"></button> <button id="mapBtn" aria-label="Open level map">🗺️ Map</button></span>
+</header>
+<main>
+<section id="intro" class="screen active center">
+<div id="cover"></div>
+<h1>The Art of Crossing the Line</h1>
+<p>A red beret drifts down a Paris street. Five canvases wait in the studio, and each one holds a piece of the story. Paint them in any order.</p>
+<button class="go" id="start">Enter the studio</button>
+</section>
+<section id="map" class="screen"><h2>Choose a canvas</h2><div class="grid" id="reels"></div><p class="center" id="finalBox"></p></section>
+<section id="scene" class="screen"><p><button id="back">← Back to map</button></p><h2 id="title"></h2><div class="panel" id="play"></div></section>
+<section id="finale" class="screen"></section>
+</main>
+<dialog id="modal" aria-label="Level information"></dialog>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+/* ===== data ===== */
+const SCENES=[
+{id:"blank",num:1,title:"Sound Poems",char:"Ross",color:"#f2bd45",slide:"slide-003.jpg",tag:"Fill in the blanks",obj:"Complete Ross's story.",tip:"Pick a blank, then a word.",flavor:"The keyboard hums. Somewhere, a sampled cow is waiting."},
+{id:"tf",num:2,title:"Geometry of Betrayal",char:"Chandler",color:"#e58aa5",slide:"slide-006.jpg",tag:"Real or delusion",obj:"Judge each statement.",tip:"Left arrow: REAL. Right arrow: DELUSION.",flavor:"A gilded mirror shows three people and one secret."},
+{id:"mc",num:3,title:"Material Guilt",char:"Joey",color:"#8fbf8a",slide:"slide-009.jpg",tag:"Multiple choice",obj:"Read the room.",tip:"You have one attempt per question.",flavor:"The apartment is full of new things, and the air is heavy."},
+{id:"match",num:4,title:"The Palette",char:"Rachel",color:"#b7a1e0",slide:"slide-011.jpg",tag:"Match the meaning",obj:"Pair six words with meanings.",tip:"Click a word, then its meaning.",flavor:"A table for one, a warm coffee and a fresh page."},
+{id:"bonus",num:5,title:"The Vernissage",char:"Phoebe",color:"#7ec4d8",slide:"slide-015.jpg",tag:"Timed bonus",obj:"Answer questions from every canvas.",tip:"You have 750 seconds. Streaks multiply points.",flavor:"The gallery doors open. The crowd holds its breath."}];
+const BLANKS=[["Ross "," a bizarre symphony of sound effects.","unleashes"],["The critics hear a dreadful ",".","cacophony"],["Ross calls his work wordless sound ",".","poems"],["He plays the final song "," on purpose.","off-key"]];
+const EXTRA=["refurnishes","flâneur"];
+const FACTS=[
+["Joey is casually dating both Kathy and Casey.",1,"The story begins with Joey seeing two people."],
+["Chandler tells Joey the truth before the kiss.",0,"He hides his feelings, so poor communication drives the trouble."],
+["A phone call from Joey interrupts an almost-kiss.",1,"Joey calls from a payphone."],
+["Chandler cuts Kathy's hair.",0,"Kathy cuts Chandler's hair, using dog-grooming skills."],
+["Chandler and Kathy agree to pretend the kiss never happened.",1,"They make a doomed pact to protect the friendship."]];
+/* first option is always the correct one */
+const CHOICE=[
+["Chandler “weaponizes his wallet”. He…",["spends money to ease his guilt","buys a weapon","hides his savings"],"It is an apology gift on a grand scale."],
+["Joey calls Chandler the best friend ever. This praise…",["twists the knife","clears the air","breaks the ice"],"Innocent praise makes the guilt worse."],
+["“The line is a dot to you” means that Chandler has…",["gone far beyond what is acceptable","drawn a tiny picture","missed an appointment"],"The line is so distant that it looks like a dot."],
+["After the confession, the apartment feels…",["empty despite the furniture","cosy and cheerful","too small"],"The gifts are tainted by betrayal."]];
+const PAIRS=[["cross the line","do something unacceptable"],["avant-garde","experimental art"],["pick a lane","make a clear choice"],["turn someone down","refuse an invitation"],["flâneur","a relaxed city wanderer"],["swallow your feelings","hide your emotions"]];
+const BONUS=[
+["A harsh mixture of sounds is a…",["cacophony","vernissage","triptych"]],
+["A private preview of an art show is a…",["vernissage","trope","crescendo"]],
+["A familiar storytelling pattern is a…",["trope","pact","canvas"]],
+["To release something wild is to…",["unleash it","swallow it","refurnish it"]],
+["Ross fails on purpose to help…",["Phoebe","Monica","Kathy"]],
+["The subplot about dining alone belongs to…",["Rachel","Monica","Phoebe"]],
+["An artwork in three panels is a…",["triptych","palette","sketch"]],
+["Singing slightly wrong notes means singing…",["off-key","off-duty","off-hand"]]];
+const KEY="montmartre407_v1";
+
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const refreshIcons=()=>{}; /* emoji icons need no refresh */
+let toastT;
+function toast(m){$("#toast").textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").textContent="",2200);}
+function popFloat(m){const d=document.createElement("div");d.className="float";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),900);}
+function spawnConfetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let i=0;i<60;i++){const d=document.createElement("i");d.className="bit";d.style.cssText=`left:${Math.random()*100}vw;background:${SCENES[i%5].color};animation-delay:${Math.random()*.6}s`;document.body.append(d);setTimeout(()=>d.remove(),2800);}}
+function img(file,alt){
+const ph="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g"><stop stop-color="#a3385a"/><stop offset="1" stop-color="#3b2a52"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><text x="320" y="210" font-size="90" fill="#fff" text-anchor="middle">${alt[0]}</text></svg>`).replace(/'/g,"%27");
+return `<img src="${file}" alt="${alt}" loading="eager" onerror="this.onerror=null;console.warn('missing asset: ${file}');this.src='${ph}'">`;}
+
+/* ===== storage ===== */
+let save={best:{},mute:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.best)save=s;}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+const total=()=>Object.values(save.best).reduce((n,b)=>n+b.score,0);
+
+/* ===== sound ===== */
+let ac;
+function audio(){if(save.mute)return null;ac=ac||new (window.AudioContext||window.webkitAudioContext)();return ac;}
+function tone(freq,dur,type="sine",vol=.12,when=0){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);}
+function noiseBurst(dur,vol){const a=audio();if(!a)return;const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(a.destination);s.start();}
+const sfx={click:()=>tone(420,.08),flip:()=>tone(300,.12,"triangle"),correct:()=>{tone(523,.15);tone(784,.2,"sine",.12,.1);},wrong:()=>tone(130,.3,"sawtooth"),match:()=>{tone(659,.12);tone(988,.2,"triangle",.12,.08);},tick:()=>tone(900,.04,"square",.05),cheer:()=>noiseBurst(1.2,.15),fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,"triangle",.12,i*.12))};
+
+/* ===== shell ===== */
+let cleanup=null,timers=[],run=null,onPlay=null,keys=null;
+const setCleanup=fn=>cleanup=fn;
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+function leave(){if(cleanup)cleanup();cleanup=onPlay=keys=null;timers.forEach(clearTimeout);timers=[];}
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));scrollTo(0,0);}
+function updateHUD(){$("#score").textContent="Score "+total();const n=Object.keys(save.best).length;$("#cells").setAttribute("aria-label",n+" of 5 levels completed");$("#cells").innerHTML=SCENES.map(s=>`<i class="cell${save.best[s.id]?" on":""}"></i>`).join("");}
+function renderSound(){$("#sound").textContent=save.mute?"🔇":"🔊";$("#sound").setAttribute("aria-label",save.mute?"Unmute sound":"Mute sound");}
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+function renderMap(){
+$("#reels").innerHTML=SCENES.map(s=>{const b=save.best[s.id];return `<button class="reel" style="--c:${s.color}" data-id="${s.id}">${img(s.slide,s.title)}<b>${s.num}. ${s.title}</b><span>${s.char} · ${s.tag}</span><span>${b?stars(b.stars)+" Best "+b.score:"Not painted yet"}</span></button>`;}).join("");
+$("#finalBox").innerHTML=SCENES.every(s=>save.best[s.id])?'<button class="go" id="final">Final exhibition</button>':"";}
+function toMap(){leave();if($("#modal").open)$("#modal").close();updateHUD();renderMap();show("map");}
+function modal(html,actions){const m=$("#modal");m.innerHTML=html+'<div class="row">'+actions.map((a,i)=>`<button data-i="${i}" class="${i?"":"go"}">${a[0]}</button>`).join("")+"</div>";m.onclick=e=>{const b=e.target.closest("[data-i]");if(b){sfx.click();m.close();actions[b.dataset.i][1]();}};m.showModal();}
+function briefing(s){leave();modal(`<h2>${s.title}</h2><p><em>${s.flavor}</em></p><p><b>Goal:</b> ${s.obj}<br><b>Tip:</b> ${s.tip}</p>`,[["Start painting",()=>start(s)],["Back to map",toMap]]);}
+function start(s){run={s,score:0,miss:0,streak:0};$("#title").textContent=`${s.title} with ${s.char}`;show("scene");GAMES[s.id]();const b=$("#play button");if(b)b.focus();}
+function hit(mult=1){run.streak++;const p=(100+20*run.streak)*mult;run.score+=p;popFloat("+"+p);sfx.correct();}
+function fail(){run.streak=0;run.miss++;run.score=Math.max(0,run.score-30);sfx.wrong();}
+function shake(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");}
+function finish(){
+leave();const s=run.s,n=run.miss===0?3:run.miss<=2?2:1,old=save.best[s.id];
+save.best[s.id]={score:Math.max(run.score,old?old.score:0),stars:Math.max(n,old?old.stars:0)};persist();updateHUD();sfx.fanfare();sfx.cheer();spawnConfetti();
+modal(`<h2>Canvas complete</h2><p>${stars(n)}<br>Score: ${run.score}<br>Mistakes: ${run.miss}</p>`,[["Back to map",toMap],["Replay",()=>start(s)]]);}
+const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+/* shared countdown; returns a stop function */
+function countdown(sec,end){const stopAt=Date.now()+sec*1000;const paint=()=>{const left=clamp(Math.ceil((stopAt-Date.now())/1000),0,sec),t=$("#time");t.textContent="⏱ "+clock(left);t.classList.toggle("hot",left<=30);$("#fill").style.width=left/sec*100+"%";if(left&&left<=10)sfx.tick();if(!left){clearInterval(id);end();}};const id=setInterval(paint,1000);paint();return()=>clearInterval(id);}
+const TIMER='<div id="time"></div><div class="bar"><i id="fill"></i></div>';
+
+/* ===== games ===== */
+const GAMES={
+blank(){
+let sel=0,left=BLANKS.length;
+$("#play").innerHTML=img(run.s.slide,run.s.title)+BLANKS.map((b,i)=>`<p>${b[0]}<button class="blank${i?"":" sel"}" data-b="${i}" aria-label="Blank ${i+1}">?</button>${b[1]}</p>`).join("")+'<div class="row">'+shuffle(BLANKS.map(b=>b[2]).concat(EXTRA)).map(w=>`<button data-w="${w}">${w}</button>`).join("")+"</div>";
+onPlay=b=>{
+if(b.dataset.b){$$(".blank").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");sel=+b.dataset.b;sfx.click();return;}
+const slot=$(`[data-b="${sel}"]`);if(!b.dataset.w||!slot||slot.disabled)return;
+if(b.dataset.w!==BLANKS[sel][2]){fail();shake(b);toast("That word bounces back. −30");return;}
+hit();slot.textContent=b.dataset.w;slot.classList.remove("sel");slot.classList.add("ok");slot.disabled=b.disabled=true;
+if(!--left){later(finish,800);return;}
+const next=$$(".blank").find(x=>!x.disabled);next.classList.add("sel");sel=+next.dataset.b;};
+},
+tf(){
+let i=0,stop,locked;
+setCleanup(()=>stop&&stop());
+function card(){locked=false;const f=FACTS[i];$("#play").innerHTML=img(run.s.slide,run.s.title)+`<p>Card ${i+1}/${FACTS.length} · Streak ${run.streak}</p>${TIMER}<h3>${f[0]}</h3><div class="row"><button data-v="1">← REAL</button><button data-v="0">DELUSION →</button></div><div id="why" aria-live="polite"></div>`;stop=countdown(600,()=>answer(null));}
+function answer(v){
+if(locked)return;locked=true;stop();const f=FACTS[i],ok=v===f[1];
+if(ok)hit(Math.min(run.streak+1,3));else fail();
+$$("[data-v]").forEach(b=>{b.disabled=true;if(+b.dataset.v===f[1])b.classList.add("ok");else if(!ok)b.classList.add("no");});
+$("#why").innerHTML=`<p><b>${ok?"Correct.":v===null?"Time is up.":"Not quite."}</b> ${f[2]}</p><button class="go" data-next>${i===FACTS.length-1?"SEE RESULTS":"NEXT"}</button>`;$("[data-next]").focus();}
+onPlay=b=>{if(b.dataset.v)answer(+b.dataset.v);else if("next" in b.dataset){if(++i<FACTS.length){sfx.flip();card();$("[data-v]").focus();}else finish();}};
+keys=k=>{if(k==="ArrowLeft")answer(1);if(k==="ArrowRight")answer(0);return k==="ArrowLeft"||k==="ArrowRight";};
+card();
+},
+mc(){
+let i=0;
+function card(){const q=CHOICE[i];$("#play").innerHTML=img(run.s.slide,run.s.title)+`<p>Question ${i+1}/${CHOICE.length}</p><h3>${q[0]}</h3><div class="col">${shuffle(q[1]).map(o=>`<button data-o="${o}">${o}</button>`).join("")}</div><div id="why" aria-live="polite"></div>`;}
+onPlay=b=>{
+const q=CHOICE[i];
+if(b.dataset.o){const ok=b.dataset.o===q[1][0];if(ok)hit();else{fail();b.classList.add("no");shake(b);}
+$$("[data-o]").forEach(x=>{x.disabled=true;if(x.dataset.o===q[1][0])x.classList.add("ok");});
+$("#why").innerHTML=`<p><b>Joey:</b> “${ok?"Now that is a friend who listens!":"Oh, that one stings."}” ${q[2]}</p><button class="go" data-next>Continue</button>`;$("[data-next]").focus();}
+else if("next" in b.dataset){if(++i<CHOICE.length){card();$("[data-o]").focus();}else finish();}};
+card();
+},
+match(){
+let pick=null,found=0,tries=0;
+const col=(k,side)=>shuffle(PAIRS.map((p,i)=>[p[k],i])).map(([t,i])=>`<button data-${side}="${i}">${t}</button>`).join("");
+$("#play").innerHTML=img(run.s.slide,run.s.title)+`<p>Example: <b>WORD</b> · boasts → <b>MEANING</b> · proudly has</p><p id="count" aria-live="polite">Pairs 0/6 · Attempts 0</p><div class="two"><div class="col">${col(0,"l")}</div><div class="col">${col(1,"r")}</div></div>`;
+onPlay=b=>{
+if(b.dataset.l!==undefined){$$("[data-l]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");pick=b;sfx.flip();return;}
+if(!pick){toast("Choose a word first.");return;}
+tries++;
+if(pick.dataset.l===b.dataset.r){hit();sfx.match();found++;[pick,b].forEach(x=>{x.classList.remove("sel");x.classList.add("ok");x.disabled=true;});}
+else{fail();shake(pick);shake(b);pick.classList.remove("sel");}
+pick=null;$("#count").textContent=`Pairs ${found}/6 · Attempts ${tries}`;if(found===6)later(finish,800);};
+},
+bonus(){
+const qs=shuffle(BONUS);let i=0,busy=false;
+$("#play").innerHTML=img(run.s.slide,run.s.title)+TIMER+'<div id="q"></div>';
+function card(){busy=false;$("#q").innerHTML=`<p>Question ${i+1}/${qs.length} · Streak ${run.streak}</p><h3>${qs[i][0]}</h3><div class="col">${shuffle(qs[i][1]).map(o=>`<button data-o="${o}">${o}</button>`).join("")}</div>`;}
+card();
+setCleanup(countdown(750,()=>{run.miss+=qs.length-i;toast("Time is up!");finish();}));
+onPlay=b=>{if(busy||!b.dataset.o)return;busy=true;const right=qs[i][1][0];
+if(b.dataset.o===right)hit(Math.min(run.streak+1,4));else{fail();b.classList.add("no");shake(b);}
+$$("[data-o]").forEach(x=>{if(x.dataset.o===right)x.classList.add("ok");});
+later(()=>{if(++i<qs.length){card();$("[data-o]").focus();}else finish();},1100);};
+}};
+
+/* ===== finale ===== */
+function finale(){
+const t=total(),rank=t>=8000?"Master of Montmartre":t>=5500?"Gallery Artist":t>=3000?"Promising Painter":"Curious Flâneur";
+$("#finale").innerHTML=`<div class="panel center"><h2>Final exhibition</h2><p>Total score: <b>${t}</b> · Stars: <b>${SCENES.reduce((n,s)=>n+save.best[s.id].stars,0)}/15</b></p><h3>Rank: ${rank}</h3><table><tr><th>Canvas</th><th>Stars</th><th>Best</th></tr>${SCENES.map(s=>`<tr><td>${s.title}</td><td>${stars(save.best[s.id].stars)}</td><td>${save.best[s.id].score}</td></tr>`).join("")}</table><p><button id="rewind">⏪ Rewind the tape</button></p></div>`;
+show("finale");sfx.fanfare();spawnConfetti();}
+
+/* ===== handlers ===== */
+$("#start").onclick=()=>{sfx.click();toMap();};
+$("#mapBtn").onclick=$("#back").onclick=()=>{sfx.click();toMap();};
+$("#sound").onclick=()=>{save.mute=!save.mute;persist();renderSound();sfx.click();};
+$("#reels").onclick=e=>{const b=e.target.closest("[data-id]");if(b){sfx.click();briefing(SCENES.find(s=>s.id===b.dataset.id));}};
+$("#finalBox").onclick=e=>{if(e.target.id==="final")finale();};
+$("#finale").onclick=e=>{const b=e.target.closest("#rewind");if(!b)return;
+if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Click again to erase all progress";return;}
+save.best={};persist();toMap();toast("The tape is rewound.");};
+$("#play").onclick=e=>{const b=e.target.closest("button");if(b&&onPlay)onPlay(b);};
+$("#modal").oncancel=e=>{e.preventDefault();toMap();};
+document.addEventListener("keydown",e=>{
+if($("#modal").open){if(e.key==="Escape"){e.preventDefault();toMap();}return;}
+if(e.key==="Escape"){toMap();return;}
+if(!e.repeat&&keys&&keys(e.key)){e.preventDefault();return;}
+if(e.key.startsWith("Arrow")){const list=$$(".screen.active button:not(:disabled)"),i=list.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const d=/Right|Down/.test(e.key)?1:-1;list[(i+d+list.length)%list.length].focus();}});
+
+/* ===== init ===== */
+$("#cover").innerHTML=img("slide-001.jpg","Studio easel in a Paris street");
+setTimeout(()=>$("#pre").classList.add("gone"),900);
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+</body>
+</html>
+<!-- Required assets (same folder): slide-001.jpg, slide-003.jpg, slide-006.jpg, slide-009.jpg, slide-011.jpg, slide-015.jpg -->
