@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Box of Memories: Friends Vocab Arcade</title>
+<style>
+/* ===== theme ===== */
+:root{--paper:#f6ecd7;--ink:#33241a;--green:#2f4a3a;--amber:#e9a93c;--ok:#2e7d42;--bad:#b83a2b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#f3b866,#6b4a35 45%,#1f2d24) fixed;color:var(--ink);font:1.05rem/1.55 Georgia,serif}
+header{position:sticky;top:0;z-index:3;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--green);color:var(--paper);padding:.5rem 1rem}
+main{max-width:56rem;margin:auto;padding:1rem}
+button{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--green);border-radius:8px;padding:.55rem .9rem;cursor:pointer;box-shadow:0 4px 0 #1b2b21}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #1b2b21}
+button:disabled{cursor:default;opacity:.65}
+:focus-visible{outline:3px solid #2675d8;outline-offset:3px}
+h1,h2,h3{line-height:1.2;margin:.4rem 0}
+.screen{display:none}.screen.active{display:block;animation:in .4s}
+.panel{background:var(--paper);border:5px solid var(--green);border-radius:12px;padding:1rem;margin-bottom:1rem;text-align:center}
+img{width:100%;height:auto;border-radius:8px;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+.reel{text-align:left}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin:.8rem 0}
+.cols{display:grid;grid-template-columns:1fr 1.6fr;gap:.6rem}
+.col{display:flex;flex-direction:column;gap:.6rem}
+.ok{background:#bfe3b4!important;opacity:1!important}
+.no{background:#f2bbb1!important;animation:shake .4s}
+.sel{background:var(--amber)}
+.blank{min-width:9rem;padding:.1rem .5rem;border-style:dashed;box-shadow:none}
+.meter{height:12px;background:#d8c9a8;border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--green)}
+.hot{color:var(--bad);animation:blink .7s infinite}.hot+.meter i{background:var(--bad)}
+#modal{position:fixed;inset:0;z-index:5;background:#000a;display:none;place-items:center;padding:1rem;overflow:auto}
+#modal.active{display:grid}#modal .panel{max-width:32rem}
+#toast{position:fixed;bottom:1rem;left:50%;translate:-50%;background:var(--ink);color:#fff;padding:.5rem 1rem;border-radius:8px;z-index:8}#toast:empty{display:none}
+.float{position:fixed;left:50%;top:40%;z-index:7;font-size:2rem;font-weight:700;color:#fff;text-shadow:0 2px 5px #000;pointer-events:none;animation:up 1s forwards}
+.bit{position:fixed;top:-12px;width:9px;height:14px;z-index:7;pointer-events:none;animation:fall 2s linear forwards}
+#loader{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--green);color:var(--amber);font-size:3rem;transition:translate .6s}
+#loader.out{translate:0 -100%;visibility:hidden;transition:translate .6s,visibility 0s .6s}
+table{margin:auto;border-collapse:collapse}td,th{padding:.3rem .8rem;border-bottom:1px solid var(--green)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes up{to{opacity:0;transform:translateY(-70px)}}
+@keyframes fall{to{transform:translateY(105vh) rotate(700deg)}}
+@media(max-width:480px){.cols{grid-template-columns:1fr 1.3fr;font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loader" aria-hidden="true">PLAY ▶</div>
+<header>
+<strong>📦 The Box of Memories</strong>
+<span id="dots"></span><span id="score" aria-live="polite"></span>
+<span><button id="sound" aria-label="Toggle sound"></button> <button data-go="map" aria-label="Back to map">🗺️ Map</button></span>
+</header>
+<main>
+<section class="screen active" id="intro"><div class="panel">
+<img data-slide="1" alt="A book in a green box beside a river">
+<h1>The Box of Memories</h1>
+<p>A Friends vocabulary arcade: “The One With Chandler in a Box”. Open five reels in any order and collect up to 15 stars.</p>
+<button data-go="map">▶ Start the tape</button></div></section>
+<section class="screen" id="map"><div class="panel"><h2>Choose a reel</h2><div class="grid" id="reels"></div><div class="row" id="finalrow"></div></div></section>
+<section class="screen" id="scene"><div class="panel" id="play"></div></section>
+<section class="screen" id="finale"><div class="panel" id="end"></div></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="panel" id="dialog"></div></div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+/* ===== data ===== */
+const SCENES=[
+{id:"fill",num:1,title:"Crime and Time",char:"Joey",color:"#8a3b21",slide:4,tag:"Fill the blanks",obj:"Complete the story of the box.",tip:"Pick a blank, then a word.",flavor:"A kiss, a betrayal and one wooden crate."},
+{id:"match",num:2,title:"The Idiom Ledger",char:"Rachel",color:"#6d4a8a",slide:8,tag:"Match the meaning",obj:"Find six pairs.",tip:"Click a word, then its meaning.",flavor:"Every idiom has its own line in the ledger."},
+{id:"tf",num:3,title:"Box of Memories",char:"Ross",color:"#1f5a78",slide:7,tag:"Real or delusion",obj:"Judge each statement.",tip:"Left arrow: REAL. Right arrow: DELUSION.",flavor:"A shoebox can say more than a gold necklace."},
+{id:"mc",num:4,title:"Comedy of Errors",char:"Monica",color:"#2f4a3a",slide:9,tag:"Multiple choice",obj:"Choose once and choose well.",tip:"Read all three options.",flavor:"One eye patch and one very awkward dinner."},
+{id:"bonus",num:5,title:"Earnest Grace",char:"Chandler",color:"#7a5a08",slide:14,tag:"Timed bonus",obj:"Answer questions from every reel.",tip:"Streaks multiply points.",flavor:"The lid is opening. Show what you kept."}];
+const FILL={words:["penance","silent treatment","betrays","fallout","pardon","loyalty","crucible"],lines:[
+["Chandler ___ Joey by kissing Kathy.","betrays"],
+["The episode begins in the ___ of this fractured brotherhood.","fallout"],
+["At first, Joey chooses five years of the ___.","silent treatment"],
+["The wooden box is Chandler’s ___ for what he did.","penance"],
+["His silence proves his ___ to his best friend.","loyalty"],
+["Joey finally unlocks the box to ___ him.","pardon"]]};
+const PAIRS=[["Greek tragedy","a painfully twisted situation"],["walk the plank","face a harsh, forced fate"],["left at the altar","abandoned on the wedding day"],["Secret Santa","anonymous holiday gift exchange"],["store credit","money to spend only in that shop"],["chosen family","friends who act as relatives"]];
+const TF=[
+["Rachel exchanged Ross’s gold necklace for a silver one.",true,"Exchange means return one item and take another."],
+["Rachel keeps nothing that has sentimental value.",false,"She keeps a movie stub, an eggshell and a museum bone."],
+["The eggshell recalls the first breakfast in bed.",true,"It is a keepsake: a small object that preserves a memory."],
+["A serial regifter passes received presents on to other people.",true,"Rachel’s exchange is strictly a return, although the lesson uses this label."],
+["The museum bone recalls the first date.",false,"The movie stub marks the first date. The bone marks physical intimacy."]];
+const MC=[
+["Why does Monica wear an eye patch?",["She scratched her cornea","She plays a pirate on stage","She lost a bet"],0,"Ice scratched her eye."],
+["Who is Tim’s father?",["Joey","Richard","Gunther"],1,"Tim is the son of Richard, Monica’s great love."],
+["“Farcical relief” means:",["a serious apology","a silly comic break","a medical treatment"],1,"Farce is exaggerated, absurd comedy."],
+["Kathy refuses to be the wedge. A wedge:",["joins friends","separates people","opens a shop"],1,"A wedge drives things apart."],
+["What breaks the romance between Monica and Tim?",["A kiss that recalls his father","A phone call","A burnt turkey"],0,"Both react with disgust."]];
+const BONUS=[
+["“Do the time” means:",["serve the punishment","check the clock","cook slowly"],0],
+["How long is Chandler’s stay in the box meant to be?",["six minutes","six hours","six days"],1],
+["A shop gives store credit instead of:",["cash","a receipt","a bag"],0],
+["A crucible is:",["a party game","a severe test","a gift list"],1],
+["Who thinks he invented Secret Santa?",["Ross","Chandler","Joey"],2],
+["A keepsake is kept for its:",["price","memories","size"],1],
+["“Could’ve been” describes:",["an unrealized possibility","a daily habit","a future plan"],0],
+["A nuclear family contrasts here with a:",["chosen family","royal family","host family"],0],
+["To pardon someone is to:",["punish them","forgive them","ignore them"],1],
+["The silent treatment is:",["a quiet hospital","refusing to speak to someone","a library rule"],1]];
+const CHEER=["How YOU doin’? Brilliant!","Could that BE any more correct?","Pivot to victory!"],OOPS=["Oh. My. Gaw. No.","That one goes back in the box.","We were on a break from accuracy."];
+
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const refreshIcons=()=>{}; /* emoji icons need no refresh */
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+let toastTimer;
+function toast(m){$("#toast").textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("#toast").textContent="",2200)}
+function popFloat(t){const e=document.createElement("div");e.className="float";e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1000)}
+function spawnConfetti(){if(calm())return;for(let i=0;i<60;i++){const e=document.createElement("i");e.className="bit";e.style.cssText=`left:${Math.random()*100}%;background:${["#e9a93c","#b83a2b","#f6ecd7","#6d4a8a"][i%4]};animation-delay:${Math.random()*.6}s`;document.body.append(e);setTimeout(()=>e.remove(),2800)}}
+const img=(n,alt)=>`<img data-slide="${n}" alt="${alt}">`;
+function loadImages(){$$("img[data-slide]:not([src])").forEach(el=>{const n=el.dataset.slide,file=`slide-${n.padStart(3,"0")}.jpg`;el.onerror=()=>{el.onerror=null;console.warn("missing asset: "+file);el.src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><linearGradient id="g"><stop stop-color="#2f4a3a"/><stop offset="1" stop-color="#e9a93c"/></linearGradient><rect width="640" height="360" fill="url(#g)"/><text x="320" y="210" font-size="90" text-anchor="middle" fill="white">${(SCENES.find(s=>s.slide==n)||{title:"B"}).title[0]}</text></svg>`)};el.src=file})}
+
+/* ===== storage ===== */
+const KEY="friends408_v1";
+let save={levels:{},mute:false};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+/* ===== sound ===== */
+let ac;
+document.addEventListener("click",()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}},true);
+function tone(freq,dur,type="sine",vol=.12,when=0){if(!ac||save.mute)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function noiseBurst(dur,vol){if(!ac||save.mute)return;const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(ac.destination);s.start()}
+const chord=(list,type)=>list.forEach((f,i)=>tone(f,.2,type,.1,i*.09));
+const SFX={click:()=>tone(420,.06,"square",.05),flip:()=>chord([300,450]),correct:()=>chord([523,784]),wrong:()=>chord([200,140],"sawtooth"),match:()=>chord([660,880,990]),fanfare:()=>chord([523,659,784,1047],"triangle"),tick:()=>tone(1000,.04,"square",.05),cheer:()=>noiseBurst(1.2,.12)};
+
+/* ===== shell ===== */
+let cleanups=[],run;
+const setCleanup=fn=>cleanups.push(fn);
+function cleanup(){cleanups.forEach(f=>f());cleanups=[]}
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+const total=k=>Object.values(save.levels).reduce((a,l)=>a+l[k],0);
+function updateHUD(){$("#dots").innerHTML=SCENES.map(s=>save.levels[s.id]?"●":"○").join(" ");$("#score").textContent=run?`Reel score: ${run.score}`:`Total: ${total("score")}`}
+function renderSound(){$("#sound").textContent=save.mute?"🔇":"🔊";$("#sound").setAttribute("aria-pressed",save.mute)}
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));scrollTo(0,0)}
+function closeModal(){$("#modal").classList.remove("active");$("main").inert=$("header").inert=false}
+function openModal(html){$("#dialog").innerHTML=html;$("#modal").classList.add("active");$("main").inert=$("header").inert=true;loadImages();$("#dialog button").focus()}
+function goMap(){cleanup();run=null;closeModal();renderMap();updateHUD();show("map")}
+function renderMap(){
+$("#reels").innerHTML=SCENES.map(s=>{const l=save.levels[s.id];return `<button class="reel" data-level="${s.id}" style="border-color:${s.color}">${img(s.slide,s.title)}<h3>${s.num}. ${s.title}</h3>${s.char} · ${s.tag}<br>${l?`${stars(l.stars)} Best: ${l.score}`:"☆☆☆"}</button>`}).join("");
+$("#finalrow").innerHTML=SCENES.every(s=>save.levels[s.id])?'<button data-go="finale">🏆 Final</button>':"";loadImages()}
+function briefing(id){const s=SCENES.find(x=>x.id===id);openModal(`<h2>${s.title}</h2><p><i>${s.flavor}</i></p><p>${s.char} says: ${s.obj}</p><p>💡 ${s.tip}</p><button data-start="${id}">▶ Play</button> <button data-go="map">Back</button>`)}
+function start(id){cleanup();closeModal();const s=SCENES.find(x=>x.id===id);run={s,score:0,streak:0,mistakes:0};
+$("#play").innerHTML=`<button data-go="map">← Back to map</button><h2>${s.title}</h2><div></div>`;show("scene");updateHUD();GAMES[id]($("#play > div"));loadImages()}
+function hit(base=100){const p=(base+20*run.streak)*(run.s.id==="bonus"||run.s.id==="tf"?Math.min(1+Math.floor(run.streak/3),3):1);run.streak++;run.score+=p;SFX.correct();popFloat("+"+p);updateHUD()}
+function miss(){run.streak=0;run.mistakes++;run.score=clamp(run.score-25,0,1e6);SFX.wrong();popFloat("−25");updateHUD()}
+function finish(){cleanup();const {s,score,mistakes}=run,n=mistakes===0?3:mistakes<3?2:1,old=save.levels[s.id]||{score:0,stars:0};
+save.levels[s.id]={score:Math.max(score,old.score),stars:Math.max(n,old.stars)};persist();updateHUD();SFX.fanfare();SFX.cheer();spawnConfetti();
+openModal(`<h2>Reel complete</h2><p style="font-size:2rem">${stars(n)}</p><p>Score: ${score} · Mistakes: ${mistakes}</p><button data-go="map">Back to map</button> <button data-start="${s.id}">Replay</button>`)}
+function later(fn,ms){const t=setTimeout(fn,ms);setCleanup(()=>clearTimeout(t))}
+function countdown(sec,label,bar,done){const end=Date.now()+sec*1000;let last;
+const paint=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));label.textContent=`⏱ ${left}s`;label.classList.toggle("hot",left<=30);bar.style.width=left/sec*100+"%";if(left<=10&&left!==last&&left)SFX.tick();last=left;if(!left){stop();done()}};
+const t=setInterval(paint,250),stop=()=>clearInterval(t);setCleanup(stop);paint();return stop}
+
+/* ===== mini-games ===== */
+const GAMES={
+fill(box){let sel,left=FILL.lines.length;
+box.innerHTML=img(4,"The trial of friendship")+FILL.lines.map(([t,a])=>`<p>${t.replace("___",`<button class="blank" data-a="${a}" aria-label="Empty blank">_____</button>`)}</p>`).join("")+`<div class="row">${shuffle(FILL.words).map(w=>`<button data-w="${w}">${w}</button>`).join("")}</div>`;
+const pick=b=>{$$(".blank",box).forEach(x=>x.classList.remove("sel","no"));sel=b;if(b)b.classList.add("sel")};
+pick($(".blank",box));
+box.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+if(b.dataset.a){SFX.click();pick(b);return}
+if(!sel)return;b.classList.remove("no");void b.offsetWidth;
+if(b.dataset.w===sel.dataset.a){sel.textContent=b.dataset.w;sel.removeAttribute("aria-label");sel.disabled=true;sel.classList.add("ok");b.disabled=true;hit();pick($(".blank:not(:disabled)",box));if(!--left)later(finish,900)}
+else{b.classList.add("no");miss();toast("That word bounced back.")}}},
+match(box){let sel,found=0,tries=0;
+const col=(list,side)=>`<div class="col">${shuffle(list.map((p,i)=>[p[side],i])).map(([t,i])=>`<button data-side="${side}" data-i="${i}">${t}</button>`).join("")}</div>`;
+box.innerHTML=`<p>Example: WORD · boasts → MEANING · proudly has</p><p id="count" aria-live="polite">Pairs: 0/6 · Attempts: 0</p><div class="cols">${col(PAIRS,0)}${col(PAIRS,1)}</div>`;
+box.onclick=e=>{const b=e.target.closest("button");if(!b)return;$$(".no",box).forEach(x=>x.classList.remove("no"));
+if(b.dataset.side==="0"){if(sel)sel.classList.remove("sel");sel=b;b.classList.add("sel");SFX.flip();return}
+if(!sel){toast("Pick a word first.");return}
+tries++;sel.classList.remove("sel");
+if(sel.dataset.i===b.dataset.i){[sel,b].forEach(x=>{x.classList.add("ok");x.disabled=true});found++;hit();SFX.match();if(found===6)later(finish,900)}else{sel.classList.add("no");b.classList.add("no");miss()}
+sel=null;$("#count",box).textContent=`Pairs: ${found}/6 · Attempts: ${tries}`}},
+tf(box){const list=shuffle(TF);let i=0,open,stop;
+function card(){open=true;box.innerHTML=`${img(7,"The box of memories")}<p>Card ${i+1}/${list.length} · Streak ${run.streak}</p><div id="time"></div><div class="meter"><i></i></div><h3>${list[i][0]}</h3><div class="row"><button data-v="1">← REAL</button><button data-v="0">DELUSION →</button></div><div id="why" aria-live="polite"></div>`;loadImages();stop=countdown(600,$("#time",box),$(".meter i",box),()=>answer(null));$("[data-v]",box).focus({preventScroll:true})}
+function answer(v){if(!open)return;open=false;stop();const [,a,why]=list[i],ok=v===a;ok?hit():miss();
+$$("[data-v]",box).forEach(b=>{b.disabled=true;const val=b.dataset.v==="1";if(val===a)b.classList.add("ok");else if(val===v)b.classList.add("no")});
+$("#why",box).innerHTML=`<p><b>${ok?"Correct!":v===null?"Time is up.":"Not quite."}</b> ${why}</p><button id="next">${i===list.length-1?"SEE RESULTS":"NEXT"}</button>`;$("#next",box).focus()}
+box.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="next"){++i<list.length?card():finish()}else answer(b.dataset.v==="1")};
+const key=e=>{if(e.repeat)return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();answer(e.key==="ArrowLeft")}};
+document.addEventListener("keydown",key);setCleanup(()=>document.removeEventListener("keydown",key));card()},
+mc(box){quiz(box,MC,false)},
+bonus(box){quiz(box,shuffle([...BONUS,...MC,[ "“Walk the plank” comes from the world of:",["pirates","bankers","chefs"],0]]),true)}};
+function quiz(box,list,timed){let i=0;
+box.innerHTML=(timed?'<div id="time"></div><div class="meter"><i></i></div>':img(9,"The comedy of errors"))+"<div></div>";
+const area=box.lastElementChild;
+function card(){const [q,opts]=list[i];area.innerHTML=`<p>Question ${i+1}/${list.length} · Streak ${run.streak}</p><h3>${q}</h3><div class="col">${shuffle(opts.map((o,j)=>[o,j])).map(([o,j])=>`<button data-j="${j}">${o}</button>`).join("")}</div><p aria-live="polite"></p>`}
+box.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+if(b.id==="next"){++i<list.length?card():finish();return}
+const [,,a,why]=list[i],ok=+b.dataset.j===a;ok?hit():miss();
+$$("[data-j]",area).forEach(x=>{x.disabled=true;if(+x.dataset.j===a)x.classList.add("ok")});if(!ok)b.classList.add("no");
+area.lastElementChild.textContent=`${run.s.char}: “${(ok?CHEER:OOPS)[i%3]}” ${why||""}`;
+if(timed)later(()=>{++i<list.length?card():finish()},1000);
+else{area.insertAdjacentHTML("beforeend",`<button id="next">${i===list.length-1?"SEE RESULTS":"NEXT"}</button>`);$("#next",area).focus()}};
+card();if(timed)countdown(750,$("#time",box),$(".meter i",box),()=>{run.mistakes+=list.length-i;finish()})}
+
+/* ===== finale ===== */
+function finale(){const sc=total("score"),rank=sc>=10000?"Keeper of the Key":sc>=6000?"Chosen Family Member":sc>=3000?"Box Apprentice":"Silent Treatment Survivor";
+$("#end").innerHTML=`${img(12,"A key and an open padlock")}<h2>${rank}</h2><p>Total score: ${sc} · Stars: ${total("stars")}/15</p><table><tr><th>Reel</th><th>Stars</th><th>Best</th></tr>${SCENES.map(s=>`<tr><td>${s.title}</td><td>${stars(save.levels[s.id].stars)}</td><td>${save.levels[s.id].score}</td></tr>`).join("")}</table><div class="row"><button id="reset">⏪ Rewind the tape</button></div>`;loadImages();show("finale");spawnConfetti();SFX.fanfare()}
+
+/* ===== handlers ===== */
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+if(b.id==="sound"){save.mute=!save.mute;persist();renderSound();SFX.click()}
+else if(b.id==="reset"){save.levels={};persist();goMap();toast("Tape rewound.")}
+else if(d.level){SFX.click();briefing(d.level)}
+else if(d.start){SFX.click();start(d.start)}
+else if(d.go){SFX.click();if(d.go==="finale")finale();else goMap()}});
+document.addEventListener("keydown",e=>{
+if(e.key==="Escape"){if($("#modal").classList.contains("active")||$("#scene").classList.contains("active"))goMap();return}
+const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+if(!step||(run&&run.s.id==="tf"&&!$("#modal").classList.contains("active")))return;
+const root=$("#modal").classList.contains("active")?$("#dialog"):$(".screen.active"),all=$$("button:not(:disabled)",root);
+if(all.length){e.preventDefault();all[(all.indexOf(document.activeElement)+step+all.length)%all.length].focus()}});
+setTimeout(()=>$("#loader").classList.add("out"),900);
+loadImages();updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+</body>
+</html>
+<!-- Assets required next to this file: slide-001.jpg, slide-004.jpg, slide-007.jpg, slide-008.jpg, slide-009.jpg, slide-012.jpg, slide-014.jpg -->
