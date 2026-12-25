@@ -157,8 +157,9 @@ const LESSONS = [
   { date: '2026-12-18', host: 'Renee', title: 'Sitcom to English Lesson', url: './20261218-sitcom-to-english-lesson/index.html' },
   { date: '2026-12-21', host: 'Rosie', title: 'Friends (S4E05)', url: './20261221-friends-405/index.html' },
   { date: '2026-12-24', host: 'Katarina', title: 'Friends (S4E06)', url: './20261224-friends-406/index.html' },
-  { date: '2026-12-25', host: '', title: 'Friends (S4E07)', url: './20261225-friends-407/index.html' },
+  { date: '2026-12-25', host: 'Katarina', title: 'Friends (S4E07)', url: './20261225-friends-407/index.html' },
   { date: '2026-12-26', host: '', title: 'Friends (S4E08)', url: './20261226-friends-408/index.html' },
+  { date: '2026-12-28', host: '', title: 'Friends (S4E09)', url: './20261228-friends-409/index.html' },
 
 
 ];
