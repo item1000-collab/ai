@@ -61,11 +61,43 @@
   .cards-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin:26px 0 14px;}
   @media(max-width:900px){.cards-grid{grid-template-columns:repeat(2,1fr);}}
   @media(max-width:560px){.cards-grid{grid-template-columns:1fr;}}
-  .flip-card{perspective:1200px; background:transparent; border:none; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .flip-card{
+    perspective:1200px;
+    background:transparent;
+    border:none;
+    padding:0;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+    -webkit-user-select:none;
+    display:block;
+    width:100%;
+    text-align:left;
+    font:inherit;
+    color:inherit;
+  }
   .flip-card:focus-visible{outline:3px solid var(--gold); outline-offset:4px; border-radius:16px;}
-  .flip-inner{position:relative; width:100%; min-height:280px; transform-style:preserve-3d; transition:transform .6s cubic-bezier(.4,.2,.2,1); border-radius:16px;}
+  .flip-inner{
+    position:relative;
+    width:100%;
+    min-height:280px;
+    transform-style:preserve-3d;
+    transition:transform .6s cubic-bezier(.4,.2,.2,1);
+    border-radius:16px;
+  }
   .flip-card.flipped .flip-inner{transform:rotateY(180deg);}
-  .face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:16px; padding:20px 18px; display:flex; flex-direction:column; justify-content:flex-start; overflow:auto;}
+  .face{
+    position:absolute;
+    inset:0;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    border-radius:16px;
+    padding:20px 18px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    overflow:auto;
+  }
   .face-front{background:var(--card); border:1px solid var(--line); border-top:8px solid var(--accent,#d4a017); box-shadow:0 6px 18px rgba(60,45,10,.1);}
   .face-front .v-term{font-family:'Playfair Display',Georgia,serif; font-size:1.25rem; font-weight:800; margin-bottom:4px;}
   .face-front .v-pos{font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent,#d4a017); margin-bottom:10px;}
@@ -398,56 +430,69 @@ function renderCards(){
   grid.innerHTML = "";
   VOCAB.forEach(function(v, i){
     var accent = ACCENTS[i % ACCENTS.length];
-    var card = document.createElement("button");
-    card.type = "button";
+    var card = document.createElement("div");
     card.className = "flip-card";
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
     card.setAttribute("aria-pressed", "false");
     card.setAttribute("aria-label", "Vocabulary card: " + v.term + ". Press to flip.");
     card.style.setProperty("--accent", accent);
     card.innerHTML =
-      '<span class="flip-inner">' +
-        '<span class="face face-front">' +
-          '<span class="v-term">' + v.term + '</span>' +
-          '<span class="v-pos">' + v.pos + '</span>' +
-          '<span class="v-teaser">' + v.teaser + '</span>' +
-          '<span class="v-hint">Click to flip ↻</span>' +
-        '</span>' +
-        '<span class="face face-back">' +
+      '<div class="flip-inner">' +
+        '<div class="face face-front">' +
+          '<div class="v-term">' + v.term + '</div>' +
+          '<div class="v-pos">' + v.pos + '</div>' +
+          '<div class="v-teaser">' + v.teaser + '</div>' +
+          '<div class="v-hint">Click to flip ↻</div>' +
+        '</div>' +
+        '<div class="face face-back">' +
           '<p><span class="b-lbl">Literal</span>' + v.literal + '</p>' +
           '<p><span class="b-lbl">Contextual</span>' + v.context + '</p>' +
           '<p><span class="b-lbl">From the material</span><em>' + v.example + '</em></p>' +
           '<p><span class="b-lbl">Why it matters</span>' + v.why + '</p>' +
-        '</span>' +
-      '</span>';
+        '</div>' +
+      '</div>';
     grid.appendChild(card);
   });
 }
 renderCards();
+
+function syncFlipAllBtn(){
+  var anyUnflipped = Array.prototype.some.call(
+    grid.querySelectorAll(".flip-card"),
+    function(c){ return !c.classList.contains("flipped"); }
+  );
+  flipAllBtn.setAttribute("aria-pressed", anyUnflipped ? "false" : "true");
+  flipAllBtn.textContent = anyUnflipped ? "🔄 Flip all cards" : "🔄 Flip all back";
+}
 
 grid.addEventListener("click", function(e){
   var card = e.target.closest(".flip-card");
   if(!card){ return; }
   var flipped = card.classList.toggle("flipped");
   card.setAttribute("aria-pressed", flipped ? "true" : "false");
+  syncFlipAllBtn();
 });
 
 grid.addEventListener("keydown", function(e){
-  if((e.key === "Enter" || e.key === " ") && e.target.classList.contains("flip-card")){
+  var card = e.target.closest(".flip-card");
+  if(!card){ return; }
+  if(e.key === "Enter" || e.key === " " || e.key === "Spacebar"){
     e.preventDefault();
-    e.target.click();
+    card.click();
   }
 });
 
 flipAllBtn.addEventListener("click", function(){
-  var anyUnflipped = Array.prototype.some.call(grid.querySelectorAll(".flip-card"), function(c){
-    return !c.classList.contains("flipped");
-  });
+  var anyUnflipped = Array.prototype.some.call(
+    grid.querySelectorAll(".flip-card"),
+    function(c){ return !c.classList.contains("flipped"); }
+  );
   Array.prototype.forEach.call(grid.querySelectorAll(".flip-card"), function(c){
     c.classList.toggle("flipped", anyUnflipped);
     c.setAttribute("aria-pressed", anyUnflipped ? "true" : "false");
   });
-  flipAllBtn.setAttribute("aria-pressed", anyUnflipped ? "true" : "false");
-  flipAllBtn.textContent = anyUnflipped ? "🔄 Flip all back" : "🔄 Flip all cards";
+  syncFlipAllBtn();
 });
 
 /* ============ QUIZ ============ */
