@@ -160,6 +160,7 @@ const LESSONS = [
   { date: '2026-12-25', host: 'Katarina', title: 'Friends (S4E07)', url: './20261225-friends-407/index.html' },
   { date: '2026-12-26', host: '', title: 'Friends (S4E08)', url: './20261226-friends-408/index.html' },
   { date: '2026-12-28', host: '', title: 'Friends (S4E09)', url: './20261228-friends-409/index.html' },
+  { date: '2026-12-29', host: '', title: 'Friends (S4E10)', url: './20261229-friends-410/index.html' },
 
 
 ];
