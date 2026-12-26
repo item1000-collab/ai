@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friends Vocab Arcade: Chroniques de New York</title>
+<style>
+/* ===== base ===== */
+:root{--paper:#fbf3e4;--ink:#2e2438;--red:#b4232f;--teal:#1f6f6a;--gold:#f2b33d;--dusk:#d9c3d6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Georgia,serif;background:linear-gradient(#cdbdd9,#f3d5d3 60%,#9aa0b0) fixed}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--ink);color:var(--paper)}
+main{max-width:900px;margin:auto;padding:16px}
+h1,h2,h3,.mono,header b{font-family:'Courier New',monospace}
+.screen{display:none}.screen.active{display:block;animation:in .4s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.sheet,dialog{background:var(--paper);color:var(--ink);border:0;border-radius:6px;padding:20px;box-shadow:0 6px 0 #2e243855}
+dialog{max-width:520px;width:92%}dialog::backdrop{background:#2e2438bb}
+img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px}
+.btn{font:700 1rem 'Courier New',monospace;margin:5px;padding:11px 16px;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.55;cursor:default}
+.gold{background:var(--gold)}.ok{background:var(--teal);color:#fff;opacity:1!important}.no{background:var(--red);color:#fff;opacity:1!important}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+:focus-visible{outline:3px solid #2563c9;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:14px}
+.grid .btn{margin:0;text-align:left;border-top:8px solid var(--c)}
+.two{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.two div{display:flex;flex-direction:column}
+.dot{display:inline-block;width:12px;height:12px;margin:2px;border-radius:50%;background:#777}.dot.on{background:var(--gold)}
+.bar{height:12px;background:var(--dusk);margin:10px 0}.bar i{display:block;height:100%;background:var(--teal)}
+.bar.hot i{background:var(--red);animation:fl .6s infinite}@keyframes fl{50%{opacity:.3}}
+/* ===== effects ===== */
+#pre{position:fixed;inset:0;z-index:9;display:grid;place-content:center;background:var(--ink);transition:transform .6s}
+#pre.gone{transform:translateY(-105%);visibility:hidden;transition:transform .6s,visibility 0s .6s}
+#toast{position:fixed;bottom:20px;left:50%;translate:-50%;z-index:8;background:var(--ink);color:#fff;padding:10px 18px;border-radius:6px}
+#toast:empty{display:none}
+.fx{position:fixed;z-index:8;pointer-events:none;animation:fall 1.4s forwards}
+@keyframes fall{to{transform:translateY(70vh) rotate(600deg);opacity:0}}
+.float{position:fixed;top:40%;left:45%;z-index:8;font:700 2rem 'Courier New';color:var(--red);pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{transform:translateY(-80px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
+</style></head><body>
+<div id="pre"><button class="btn gold" id="play" disabled>Loading…</button></div>
+<header><b>📼 Vocab Arcade</b><span id="dots" role="img"></span><b id="score" aria-live="polite"></b><span><button class="btn" id="snd"></button><button class="btn" id="mapbtn" aria-label="Back to map">🗺️ Map</button></span></header>
+<main>
+<section class="screen active" id="intro"><div class="sheet"><h1>Chroniques de New York</h1><img src="slide-001.jpg" alt="Typewriter before Paris rooftops"><p>A writer in a Paris attic needs five chapters about one New York holiday episode: <em>The One with the Girl from Poughkeepsie</em>. Win the words and finish the story.</p><button class="btn gold" id="start">Open the notebook ▶</button></div></section>
+<section class="screen" id="map"><h2>Choose any chapter</h2><div class="grid" id="cards"></div><button class="btn gold" id="final">🏆 Final</button></section>
+<section class="screen" id="scene"><div class="sheet"><h2 id="title"></h2><div id="stage"></div></div></section>
+<section class="screen" id="finale"><div class="sheet" id="end"></div></section>
+</main>
+<dialog id="dlg" aria-label="Chapter notes"></dialog><div id="toast" role="status"></div>
+<script>
+(function(){"use strict";
+/* ===== data ===== */
+const S=(id,num,title,char,color,slide,tag,obj,tip,flavor)=>({id,num,title,char,color,slide,tag,obj,tip,flavor});
+const SCENES=[
+S("gaps",1,"Two Hearts","Ross","#b4232f","slide-003.jpg","Fill in the blanks","Complete five lines.","Pick a blank, then a word.","“Two options, and neither is perfect.”"),
+S("tf",2,"Lost in Translation","Chandler","#6f5aa8","slide-006.jpg","True or false","Judge six statements.","Left arrow: true. Right arrow: false.","“I only passed on a message. Badly.”"),
+S("mc",3,"Kitchen Mutiny","Monica","#1f6f6a","slide-007.jpg","Multiple choice","One attempt per question.","Read all three options.","“My kitchen, my rules!”"),
+S("match",4,"Rhymes and Idioms","Phoebe","#b8741a","slide-010.jpg","Match the meaning","Find six pairs.","Word first, meaning second.","“Words should just rhyme when I ask.”"),
+S("bonus",5,"Holiday Rush","Joey","#3d6fa8","slide-009.jpg","Timed bonus","750 seconds, all topics.","Streaks multiply your points.","“Big tips for quick answers!”")];
+const GAPS=[["Ross is ___ between two women.","torn"],["Rachel wants a short, casual ___.","fling"],["Chandler offers to set her ___ with Patrick.","up"],["Dating several people is called playing the ___.","field"],["Chandler says the joke would have ___ in Albany.","killed"]];
+const TF=[["Ross wakes up near Montreal.",1,"He falls asleep on the train and travels far past his stop."],["Chandler reports Rachel’s wish with her approval.",0,"He speaks without it, and the message goes wrong."],["“Making headway” means making progress.",1,"Monica wrongly believes she is making headway."],["Joey wants to be fired on the first day of big tips.",0,"The money is too good, so he resists."],["“My way or the highway” invites a friendly debate.",0,"It is an ultimatum demanding total compliance."],["“Personal best” means your own record.",1,"Joey’s record is 15 Oreos."]];
+const MC=[["What do Monica’s staff refuse to write down?",["The sea bass specials","The wine list","Her review"],0],["“Picked on” means…",["chosen for a prize","teased or bullied","promoted"],1],["Who is hired just to be fired?",["Ross","Chandler","Joey"],2],["To “talk back” is to…",["reply rudely to authority","return a phone call","repeat politely"],0],["A 401(k) is…",["a robot model","a retirement savings plan","a train line"],1]];
+const PAIRS=[["great catch","a very desirable partner"],["fit in","belong to a group"],["gain their trust","become accepted as reliable"],["magna cum laude","with high academic honours"],["at my mercy","completely in my power"],["lion tamer","Rachel’s idea of an exciting job"]];
+const BONUS=MC.concat([["“Torn” means…",["unable to choose","very tired","well dressed"],0],["A “fling” is…",["a long engagement","a short, casual romance","a family dinner"],1],["Which word rhymes perfectly with Ross?",["Rose","Rush","Floss"],2],["To “set someone up” here is to…",["arrange a date for them","wake them","pay their bill"],0],["“That joke killed” means it…",["hurt people","was a huge success","was forgotten"],1],["Phoebe’s nonsense rhyme for Chandler is…",["dreidel","bagel","glander"],2]]);
+const KEY="friendsArcade.v1";
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const refreshIcons=()=>{}; /* emoji icons need no refresh */
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+let data=load();data.best=data.best||{};
+let toastId;const toast=t=>{$("#toast").textContent=t;clearTimeout(toastId);toastId=setTimeout(()=>$("#toast").textContent="",2500)};
+const popFloat=t=>{const e=document.createElement("div");e.className="float";e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1000)};
+const spawnConfetti=()=>{for(let i=0;i<40;i++){const e=document.createElement("span");e.className="fx";e.textContent=["🌸","✦","📄"][i%3];e.style.cssText=`left:${Math.random()*95}%;top:${Math.random()*20}%;animation-delay:${Math.random()/2}s`;document.body.append(e);setTimeout(()=>e.remove(),2000)}};
+function wireImages(){$$("img").forEach(img=>{if(img.onerror)return;img.onerror=()=>{img.onerror=null;const f=img.getAttribute("src");console.warn("missing asset: "+f);img.src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g"><stop stop-color="#d9c3d6"/><stop offset="1" stop-color="#6f5aa8"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="320" y="205" font-size="80" text-anchor="middle" fill="#fff">${(img.alt||"?")[0]}</text></svg>`)};const src=img.getAttribute("src");img.src=src})}
+/* ===== sound ===== */
+let ac;
+function tone(f,d=.1,type="sine",vol=.12,when=0){if(!ac||data.mute)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function noiseBurst(d=.5,vol=.08){if(!ac||data.mute)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(ac.destination);s.start()}
+const seq=(n,type)=>n.forEach((f,i)=>tone(f,.18,type,.12,i*.09));
+const sfx={click:()=>tone(440,.05),flip:()=>seq([300,450]),correct:()=>seq([523,784]),wrong:()=>seq([200,140],"sawtooth"),match:()=>seq([659,880,988]),fanfare:()=>seq([523,659,784,1047],"triangle"),tick:()=>tone(900,.03,"square",.05),cheer:()=>noiseBurst(1)};
+const renderSound=()=>{$("#snd").textContent=data.mute?"🔇":"🔊";$("#snd").setAttribute("aria-label",data.mute?"Unmute sound":"Mute sound")};
+/* ===== shell ===== */
+const stage=$("#stage"),dlg=$("#dlg");
+let cur,run,cleanup=null,act=null;
+const setCleanup=fn=>cleanup=fn;
+function leave(){if(cleanup)cleanup();cleanup=act=cur=null;stage.innerHTML=""}
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));scrollTo(0,0)}
+const total=()=>Object.values(data.best).reduce((n,b)=>n+b.score,0);
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+function updateHUD(){$("#score").textContent=`Total ${total()}`+(cur?` | Now ${run.score}`:"");$("#dots").innerHTML=SCENES.map(s=>`<i class="dot${data.best[s.id]?" on":""}"></i>`).join("");$("#dots").setAttribute("aria-label",`${Object.keys(data.best).length} of 5 chapters complete`)}
+function renderMap(){$("#cards").innerHTML=SCENES.map(s=>{const b=data.best[s.id];return`<button class="btn" data-id="${s.id}" style="--c:${s.color}"><img src="${s.slide}" alt="${s.title}" loading="eager"><br>${s.num}. ${s.title}<br>${s.char} · ${s.tag}<br>${b?`${stars(b.stars)} Best ${b.score}`:"Not played yet"}</button>`}).join("");$("#final").hidden=!SCENES.every(s=>data.best[s.id]);wireImages()}
+function goMap(){if(dlg.open)dlg.close();leave();renderMap();updateHUD();show("map")}
+function modal(html,label,ok){dlg.innerHTML=html+`<button class="btn gold" id="ok">${label}</button><button class="btn" id="no">Map</button>`;$("#ok").onclick=()=>{dlg.close();ok()};$("#no").onclick=goMap;dlg.showModal()}
+function brief(s){leave();modal(`<h2>${s.title}</h2><p><em>${s.char}: ${s.flavor}</em></p><p>${s.obj} ${s.tip}</p>`,"Start",()=>{cur=s;run={score:0,miss:0,streak:0};$("#title").textContent=`${s.num}. ${s.title}`;show("scene");GAMES[s.id]();updateHUD()})}
+/* ===== scoring ===== */
+function hit(mult){run.streak++;const p=mult?100*clamp(run.streak,1,4):100+10*clamp(run.streak-1,0,5);run.score+=p;sfx.correct();popFloat("+"+p);updateHUD()}
+function miss(){run.miss++;run.streak=0;run.score=Math.max(0,run.score-50);sfx.wrong();updateHUD()}
+function finish(){const s=cur,n=run.miss===0?3:run.miss<3?2:1,old=data.best[s.id]||{score:0,stars:0},score=run.score;data.best[s.id]={score:Math.max(score,old.score),stars:Math.max(n,old.stars)};save();leave();updateHUD();sfx.fanfare();sfx.cheer();spawnConfetti();toast("Chapter saved!");modal(`<h2>${stars(n)}</h2><p>${s.title}: ${score} points. ${s.char} applauds you.</p>`,"Replay",()=>brief(s))}
+function timer(sec,onEnd){const bar=$(".bar",stage),end=Date.now()+sec*1000;let last;const id=setInterval(()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));bar.firstChild.style.width=left/sec*100+"%";bar.setAttribute("aria-label",left+" seconds left");$(".clock",stage).textContent=left+" s";bar.classList.toggle("hot",left<=30);if(left<=10&&left!==last)sfx.tick();last=left;if(!left){clearInterval(id);onEnd()}},250);setCleanup(()=>clearInterval(id));return()=>clearInterval(id)}
+const clock='<div class="bar" role="img"><i style="width:100%"></i></div><span class="clock mono"></span>';
+/* ===== games ===== */
+const GAMES={
+gaps(){let sel=0,left=GAPS.length;stage.innerHTML=GAPS.map((g,i)=>`<p>${g[0].replace("___",`<button class="btn" data-gap="${i}" aria-label="Blank ${i+1}">____</button>`)}</p>`).join("")+"<hr>"+shuffle(GAPS).map(g=>`<button class="btn gold" data-word="${g[1]}">${g[1]}</button>`).join("");
+const pick=i=>{sel=i;$$("[data-gap]",stage).forEach(b=>b.classList.toggle("gold",+b.dataset.gap===i))};pick(0);
+act=b=>{if(b.dataset.gap){pick(+b.dataset.gap);return}const g=$(`[data-gap="${sel}"]`,stage);if(b.dataset.word===GAPS[sel][1]){g.textContent=b.dataset.word;g.disabled=b.disabled=true;g.classList.add("ok");hit();if(!--left)return next("See results",finish);pick(+$("[data-gap]:not(:disabled)",stage).dataset.gap)}else{b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");miss();toast("That word bounces back. −50")}}},
+tf(){let i=0,stop,open;const ask=()=>{open=true;stage.innerHTML=`<p class="mono">Card ${i+1}/${TF.length}</p><h3>${TF[i][0]}</h3>${clock}<p><button class="btn" data-v="1">← TRUE</button><button class="btn" data-v="0">FALSE →</button></p>`;stop=timer(600,()=>answer(-1))};
+const answer=v=>{if(!open)return;open=false;stop();const q=TF[i],ok=v===q[1];ok?hit(true):miss();$$("[data-v]",stage).forEach(b=>{b.disabled=true;if(+b.dataset.v===q[1])b.classList.add("ok");else if(+b.dataset.v===v)b.classList.add("no")});stage.insertAdjacentHTML("beforeend",`<p role="status"><b>${ok?"Correct!":"Not quite."}</b> ${q[2]}</p>`);next(i===TF.length-1?"SEE RESULTS":"NEXT",()=>{++i<TF.length?ask():finish()})};
+act=b=>{if(b.dataset.v)answer(+b.dataset.v)};ask()},
+mc(){let i=0;const ask=()=>{const q=MC[i];stage.innerHTML=`<p class="mono">Question ${i+1}/${MC.length}</p><h3>${q[0]}</h3>`+shuffle([0,1,2]).map(j=>`<button class="btn" data-j="${j}">${q[1][j]}</button>`).join("")};
+act=b=>{if(!b.dataset.j)return;const q=MC[i],ok=+b.dataset.j===q[2];$$("[data-j]",stage).forEach(o=>{o.disabled=true;if(+o.dataset.j===q[2])o.classList.add("ok")});if(ok)hit();else{b.classList.add("no","shake");miss()}stage.insertAdjacentHTML("beforeend",`<p role="status">Monica: ${ok?"“Yes, chef!”":"“Back to the freezer!” The correct answer is marked in green."}</p>`);next(i===MC.length-1?"SEE RESULTS":"NEXT",()=>{++i<MC.length?ask():finish()})};ask()},
+match(){let pick=null,found=0,tries=0;const col=(k,label)=>`<div><b>${label}</b>${shuffle(PAIRS.map((p,i)=>i)).map(i=>`<button class="btn" data-${k}="${i}" aria-pressed="false">${PAIRS[i][k==="w"?0:1]}</button>`).join("")}</div>`;
+stage.innerHTML=`<p class="mono">WORD · boasts → MEANING · proudly has</p><p id="count" role="status">Pairs 0/6 · Attempts 0</p><div class="two">${col("w","Words")}${col("m","Meanings")}</div>`;
+const clear=()=>{$$("[data-w]",stage).forEach(b=>{b.classList.remove("gold");b.setAttribute("aria-pressed","false")});pick=null};
+act=b=>{if(b.dataset.w){clear();pick=b;b.classList.add("gold");b.setAttribute("aria-pressed","true");sfx.flip();return}if(!b.dataset.m)return;if(!pick)return toast("Choose a word first.");tries++;const w=pick;clear();if(w.dataset.w===b.dataset.m){[w,b].forEach(x=>{x.classList.add("ok");x.disabled=true});found++;hit();sfx.match()}else{[w,b].forEach(x=>{x.classList.remove("shake");void x.offsetWidth;x.classList.add("shake")});miss()}$("#count").textContent=`Pairs ${found}/6 · Attempts ${tries}`;if(found===6)next("See results",finish)}},
+bonus(){const qs=shuffle(BONUS);let i=0;stage.innerHTML=clock+'<div id="q"></div>';timer(750,finish);
+const ask=()=>{const q=qs[i];$("#q").innerHTML=`<p class="mono">${i+1}/${qs.length} · Streak ${run.streak}</p><h3>${q[0]}</h3>`+shuffle([0,1,2]).map(j=>`<button class="btn" data-j="${j}">${q[1][j]}</button>`).join("")};
+act=b=>{if(!b.dataset.j)return;+b.dataset.j===qs[i][2]?hit(true):miss();++i<qs.length?ask():finish()};ask()}};
+function next(label,fn){const b=document.createElement("button");b.className="btn gold";b.textContent=label;b.onclick=e=>{e.stopPropagation();b.remove();fn()};stage.append(b);b.focus()}
+/* ===== finale ===== */
+function finale(){leave();const t=total(),n=SCENES.reduce((a,s)=>a+data.best[s.id].stars,0),rank=t>=6000?"Head Writer of New York":t>=4000?"Central Perk Regular":"New Neighbour";
+$("#end").innerHTML=`<h2>Fin du Chapitre</h2><img src="slide-014.jpg" alt="Finale over Paris rooftops"><h3>${rank}</h3><p>${t} points · ${n}/15 stars</p><table style="width:100%;text-align:left"><tr><th>Chapter</th><th>Stars</th><th>Best</th></tr>${SCENES.map(s=>`<tr><td>${s.title}</td><td>${stars(data.best[s.id].stars)}</td><td>${data.best[s.id].score}</td></tr>`).join("")}</table><button class="btn" id="reset">⏪ Rewind the tape</button>`;wireImages();show("finale");sfx.fanfare();spawnConfetti();
+$("#reset").onclick=()=>{data={best:{},mute:data.mute};save();goMap()}}
+/* ===== handlers ===== */
+document.addEventListener("click",()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}},true);
+document.addEventListener("click",e=>{if(e.target.closest("button"))sfx.click()});
+stage.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled&&act)act(b)});
+$("#cards").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)brief(SCENES.find(s=>s.id===b.dataset.id))});
+$("#play").onclick=()=>$("#pre").classList.add("gone");
+$("#start").onclick=$("#mapbtn").onclick=goMap;$("#final").onclick=finale;
+$("#snd").onclick=()=>{data.mute=!data.mute;save();renderSound()};
+dlg.addEventListener("cancel",e=>{e.preventDefault();goMap()});
+document.addEventListener("keydown",e=>{if(dlg.open)return;if(e.key==="Escape"){goMap();return}if(!e.key.startsWith("Arrow"))return;
+const tf=cur&&cur.id==="tf"&&$("[data-v]:not(:disabled)",stage);
+if(tf&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();act($(`[data-v="${e.key==="ArrowLeft"?1:0}"]`,stage));return}
+const list=$$(".screen.active button:not(:disabled)").filter(b=>!b.hidden);if(!list.length)return;e.preventDefault();const d=/Left|Up/.test(e.key)?-1:1,k=list.indexOf(document.activeElement);list[(k+d+list.length)%list.length].focus()});
+updateHUD();renderMap();renderSound();refreshIcons();wireImages();
+setTimeout(()=>{const p=$("#play");p.disabled=false;p.textContent="PLAY ▶";p.focus()},700);
+})();
+</script>
+<!-- Assets that must sit next to this file: slide-001.jpg, slide-003.jpg, slide-006.jpg, slide-007.jpg, slide-009.jpg, slide-010.jpg, slide-014.jpg -->
+</body></html>
