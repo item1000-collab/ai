@@ -162,6 +162,7 @@ const LESSONS = [
   { date: '2026-12-28', host: '', title: 'Friends (S4E09)', url: './20261228-friends-409/index.html' },
   { date: '2026-12-29', host: '', title: 'Friends (S4E10)', url: './20261229-friends-410/index.html' },
   { date: '2026-12-30', host: '', title: 'Friends (S4E11)', url: './20261230-friends-411/index.html' },
+  { date: '2026-12-31', host: '', title: 'Friends (S4E12)', url: './20261231-friends-412/index.html' },
 
 
 ];
