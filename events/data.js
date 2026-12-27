@@ -84,6 +84,7 @@ const LESSONS = [
   { date: '2026-12-06', host: 'Peter', title: 'The Chronicles of The Digital Realm', url: './20261206-chronicles-of-the-digital-realm/index.html' },
   { date: '2026-12-12', host: 'Peter', title: 'The Digital Autumn', url: './20261212-digital-autumn/index.html' },
   { date: '2026-12-13', host: 'Peter', title: 'Simulated Realities Comics', url: './20261213-simulated-realities-comics/index.html' },
-  { date: '2026-12-20', host: 'Peter', title: 'Ar the Crossroads', url: './20261220-at-the-crossroads/index.html' },
+  { date: '2026-12-20', host: 'Peter', title: 'At the Crossroads', url: './20261220-at-the-crossroads/index.html' },
+  { date: '2026-12-26', host: 'Peter', title: 'AI Canvas', url: './20261226-ai-canvas/index.html' },
 
 ];
