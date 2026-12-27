@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ultimate New York Gamble: Vocab Arcade</title>
+<style>
+/* ===== theme: brownstone evening ===== */
+:root{color-scheme:dark;--night:#1d1838;--card:#f8ecd2;--ink:#2b1f2e;--plum:#6d4596;--lamp:#f5bd45;--ok:#2f8f5b;--bad:#c8433b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--card);font:17px/1.5 Georgia,serif;background:radial-gradient(circle at 15% 10%,#f5bd4533,transparent 30%),linear-gradient(#1d1838,#4a2b4f 70%,#7a3f35) fixed}
+h1,h2,h3{font-family:'Trebuchet MS',sans-serif;line-height:1.15;margin:.3em 0}
+button{font:inherit;cursor:pointer;border:2px solid var(--ink);border-radius:10px;padding:10px 16px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 #0007}
+button:active{translate:0 3px;box-shadow:none}
+button:disabled{cursor:default;opacity:.65}
+button.gold{background:var(--lamp);font-weight:700}
+button.ok{background:var(--ok);color:#fff;opacity:1}
+button.bad{background:var(--bad);color:#fff;opacity:1}
+:focus-visible{outline:3px solid #7fd0ff;outline-offset:3px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:10px 16px;background:#120e26;position:sticky;top:0;z-index:2}
+.cell{display:inline-block;width:18px;height:12px;margin:2px;border:2px solid var(--lamp)}
+.cell.on{background:var(--lamp)}
+main{max-width:900px;margin:auto;padding:18px}
+.screen{display:none}
+.screen.active{display:block;animation:rise .45s}
+.center{text-align:center}
+img{display:block;width:100%;border-radius:10px;border:3px solid var(--lamp)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.reel{text-align:left;padding:10px}
+.reel img{border-width:0;aspect-ratio:16/9;object-fit:cover;border-top:8px solid var(--c)}
+.panel{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;margin-top:12px}
+.stack button{display:block;width:100%;margin:10px 0;text-align:left}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.blank{min-width:120px;padding:2px 8px;border-style:dashed}
+.sel{background:var(--lamp)!important}
+.shake{animation:shake .4s}
+.timer{height:12px;background:#0003;border-radius:6px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--plum)}
+.timer.low i{background:var(--bad);animation:flash .5s infinite alternate}
+#modal{position:fixed;inset:0;z-index:5;background:#000a;display:grid;place-items:center;padding:16px}
+#modal[hidden],#pre[hidden]{display:none}
+#modal .panel{max-width:520px;max-height:90vh;overflow:auto}
+#pre{position:fixed;inset:0;z-index:8;background:#120e26;display:grid;place-items:center;transition:translate .6s}
+#pre.gone{translate:0 -100%}
+#toast{position:fixed;bottom:16px;left:50%;translate:-50%;z-index:9;pointer-events:none}
+#toast:not(:empty){background:var(--lamp);color:var(--ink);padding:8px 18px;border-radius:30px}
+.float{position:fixed;top:30%;left:50%;z-index:9;font:700 2rem 'Trebuchet MS';color:var(--lamp);text-shadow:0 2px 4px #000;pointer-events:none;animation:up 1s forwards}
+.bit{position:fixed;top:-10px;width:9px;height:14px;z-index:9;pointer-events:none;animation:fall 1.8s ease-in forwards}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #0003;text-align:left}
+@keyframes rise{from{opacity:0;translate:0 14px}}
+@keyframes shake{25%{translate:-9px}75%{translate:9px}}
+@keyframes flash{to{opacity:.25}}
+@keyframes up{to{opacity:0;translate:0 -60px}}
+@keyframes fall{to{translate:0 105vh;rotate:540deg}}
+@media(max-width:560px){.two{grid-template-columns:1fr 1fr;font-size:.85rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit,.float{display:none}}
+</style>
+</head>
+<body>
+<div id="pre"><button class="gold" id="play">PLAY ▶</button></div>
+<header>
+  <b>🗽 Gamble Arcade</b>
+  <span id="cells" role="img"></span>
+  <span aria-live="polite">Score <b id="total">0</b></span>
+  <span><button id="sound"></button> <button id="toMap" aria-label="Back to map">🗺 Map</button></span>
+</header>
+<main>
+  <section class="screen active center" id="intro">
+    <h1>The Ultimate New York Gamble</h1>
+    <p>6:00 AM. A rooster crows across the hall. By nightfall, an apartment and a family will be on the line.</p>
+    <img id="cover" alt="A New York brownstone street at dusk">
+    <p><button class="gold" id="start">Open the level map</button></p>
+  </section>
+  <section class="screen" id="map"><h2>Choose any reel</h2><div class="grid" id="reels"></div><p class="center" id="finalSlot"></p></section>
+  <section class="screen" id="scene"></section>
+  <section class="screen" id="finale"></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" hidden><div class="panel" id="mBody"></div></div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+/* ===== data ===== */
+const SCENES=[
+{id:"blanks",num:1,title:"The 6 AM Wake-Up",char:"Monica",color:"#d9741f",slide:"slide-003.jpg",tag:"Fill in the blanks",obj:"Complete five lines.",tip:"Choose a blank, then a word.",flavor:"I have not slept, and I want the right words."},
+{id:"truth",num:2,title:"Sixteen Thousand Dollars",char:"Phoebe",color:"#1f8a8a",slide:"slide-004.jpg",tag:"Real or delusion",obj:"Judge eight statements.",tip:"Left arrow is REAL, right arrow is DELUSION.",flavor:"I always expect the worst. Prove me wrong."},
+{id:"choice",num:3,title:"Raising the Wager",char:"Chandler",color:"#c2415c",slide:"slide-005.jpg",tag:"Multiple choice",obj:"Answer six questions, one try each.",tip:"Read all three options first.",flavor:"Could this BE any more expensive?"},
+{id:"match",num:4,title:"Who Knows Whom",char:"Joey",color:"#4f7a28",slide:"slide-006.jpg",tag:"Match the meaning",obj:"Find six pairs.",tip:"Pick a word, then its meaning.",flavor:"Maurice the Space Cowboy believes in you."},
+{id:"bonus",num:5,title:"The Lightning Round",char:"Rachel",color:"#7a4fb5",slide:"slide-010.jpg",tag:"Timed bonus",obj:"Ten questions in 750 seconds.",tip:"Streaks multiply points.",flavor:"The apartment is on the line!"}];
+/* sentence with ___ , answer */
+const CLOZE=[["Frank Jr. and Alice put all their ___ in one basket.","eggs"],["The IVF attempt has a 25% ___ of success.","chance"],["A New York apartment is a ___ prize.","coveted"],["A $10 ___ starts the whole contest.","wager"],["The lightning round works as a ___.","tiebreaker"]];
+const EXTRA=["salve","rooster"];
+/* statement, is real, explanation */
+const TF=[
+["One IVF attempt costs $16,000.",true,"The cost is $16,000 for a single attempt."],
+["The embryos have a 90% chance of success.",false,"The odds are a mere 25%. “Odds” means the chance of success."],
+["Five embryos are implanted.",true,"Five are implanted to reach that 25% chance."],
+["Phoebe naturally expects a happy ending.",false,"Her lifelong reflex is to expect the worst-case scenario."],
+["Phoebe wants to help her brother have a family.",true,"Her profound desire is to gift him a family."],
+["The trivia plot is quiet and slow.",false,"It is frantic, with screaming and cheering."],
+["The clinic plot involves financial anxiety.",true,"The drama track includes real-world money worries."],
+["Phoebe's test is negative.",false,"The test is positive, a triumphant ending."]];
+/* question, options, correct index, explanation */
+const MC=[
+["What does the first $10 bet involve?",["Naming items in a shopping bag","Guessing a phone number","Cooking breakfast"],0,"The challenge is to name five items."],
+["A “rematch” is…",["a wedding","a second contest","a lost key"],1,"The same rivals play again, this time for $100."],
+["What is the ultimate wager?",["A car against a dog","Towels against magazines","The apartment against the birds"],2,"The girls risk their home."],
+["To “escalate” a bet means to…",["cancel it","increase it","forget it"],1,"It climbs from $150 to $200 to $300."],
+["The “stakes” are…",["what can be won or lost","kitchen rules","TV listings"],0,"High stakes mean a lot is at risk."],
+["Which word describes the invented job title?",["Accurate","Ancient","Fabricated"],2,"“Transpondster” is a completely made-up word."]];
+const PAIRS=[["quirk","an unusual personal habit"],["sanctuary","a safe, private place"],["vulnerability","being open to emotional hurt"],["petty","small and unimportant"],["bickering","arguing about little things"],["salve","something that soothes"]];
+const BONUS=[
+["“Odds” are…",["chances","socks","debts"],0],["“Coveted” means…",["covered","greatly desired","forgotten"],1],
+["To put all your eggs in one basket is to…",["shop carefully","cook","risk everything at once"],2],["A tiebreaker…",["decides a draw","fixes a tie","ends a friendship"],0],
+["“Frantic” pacing is…",["calm","wildly hurried","silent"],1],["A “salve” brings…",["noise","money","relief"],2],
+["“Fabricated” means…",["invented","woven well","proven"],0],["“Triumphant” means…",["nervous","victorious","sleepy"],1],
+["A “wager” is a…",["waiter","wagon","bet"],2],["“Compassion” is…",["caring about others","competition","a compass"],0]];
+const KEY="nyGambleArcade.v1";
+
+/* ===== utilities ===== */
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const refreshIcons=()=>{}; /* emoji icons need no library */
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+let data=load();data.best=data.best||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+let toastId;
+function toast(msg){clearTimeout(toastId);$("#toast").textContent=msg;toastId=setTimeout(()=>$("#toast").textContent="",2200)}
+function popFloat(msg){const d=document.createElement("div");d.className="float";d.textContent=msg;document.body.append(d);setTimeout(()=>d.remove(),1000)}
+function spawnConfetti(){for(let i=0;i<60;i++){const c=document.createElement("i");c.className="bit";c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 80% 60%);animation-delay:${Math.random()*.5}s`;document.body.append(c);setTimeout(()=>c.remove(),2500)}}
+function setImg(img,file,letter){
+  img.onerror=()=>{img.onerror=null;console.warn("missing asset: "+file);
+    img.src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><linearGradient id="g"><stop stop-color="#6d4596"/><stop offset="1" stop-color="#d9741f"/></linearGradient><rect width="100%" height="100%" fill="url(#g)"/><text x="320" y="220" font-size="120" text-anchor="middle" fill="#fff">${letter}</text></svg>`)};
+  img.src=file}
+
+/* ===== sound ===== */
+let ac;
+function initAudio(){const A=window.AudioContext||window.webkitAudioContext;if(!ac&&A)ac=new A()}
+function tone(freq,dur,type="sine",vol=.12,when=0){if(!ac||data.mute)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function noiseBurst(dur,vol){if(!ac||data.mute)return;const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(ac.destination);s.start()}
+const notes=(list,type)=>list.forEach((f,i)=>tone(f,.18,type,.12,i*.09));
+const SFX={click:()=>tone(420,.05,"square",.05),flip:()=>tone(300,.1,"triangle"),correct:()=>notes([523,784]),wrong:()=>notes([200,140],"sawtooth"),match:()=>notes([659,880,988]),fanfare:()=>notes([523,659,784,1047],"triangle"),tick:()=>tone(1000,.03,"square",.04),cheer:()=>noiseBurst(1.2,.15)};
+function renderSound(){$("#sound").textContent=data.mute?"🔇":"🔊";$("#sound").setAttribute("aria-label",data.mute?"Unmute sound":"Mute sound")}
+
+/* ===== shell ===== */
+let cleanups=[],keys=null,run=null;
+const setCleanup=fn=>cleanups.push(fn);
+function cleanup(){cleanups.forEach(f=>f());cleanups=[];keys=null}
+const later=(fn,ms)=>{const id=setTimeout(fn,ms);setCleanup(()=>clearTimeout(id))};
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));scrollTo(0,0)}
+const totals=()=>SCENES.reduce((t,s)=>{const b=data.best[s.id];if(b){t.score+=b.score;t.stars+=b.stars;t.done++}return t},{score:0,stars:0,done:0});
+const starText=n=>"★".repeat(n)+"☆".repeat(3-n);
+function updateHUD(){const t=totals();$("#total").textContent=t.score;$("#cells").innerHTML=SCENES.map(s=>`<i class="cell${data.best[s.id]?" on":""}"></i>`).join("");$("#cells").setAttribute("aria-label",`${t.done} of ${SCENES.length} levels completed`)}
+function renderMap(){
+  $("#reels").innerHTML=SCENES.map(s=>{const b=data.best[s.id];return `<button class="reel" data-id="${s.id}" style="--c:${s.color}"><img data-slide="${s.slide}" alt=""><h3>${s.num}. ${s.title}</h3>${s.char} · ${s.tag}<br>${b?`${starText(b.stars)} Best: ${b.score}`:"Not played yet"}</button>`}).join("");
+  $$("#reels img").forEach((i,n)=>setImg(i,i.dataset.slide,SCENES[n].char[0]));
+  $("#finalSlot").innerHTML=totals().done===SCENES.length?'<button class="gold" id="final">🏆 Final</button>':""}
+function goMap(){cleanup();closeModal();updateHUD();renderMap();show("map")}
+function modal(html){$("#mBody").innerHTML=html;$("#modal").hidden=false;$("header").inert=$("main").inert=true;$("#mBody button").focus()}
+function closeModal(){$("#modal").hidden=true;$("header").inert=$("main").inert=false}
+function brief(s){cleanup();modal(`<h2 id="mTitle">${s.title}</h2><p><i>${s.char}: “${s.flavor}”</i></p><p>${s.obj} ${s.tip}</p><div class="row"><button class="gold" data-go="${s.id}">Start</button><button data-map>Back to map</button></div>`)}
+
+/* ===== level flow ===== */
+function play(s){
+  cleanup();closeModal();run={s,score:0,streak:0,miss:0};show("scene");
+  $("#scene").innerHTML=`<h2>${s.title}</h2><p>${s.tag}. ${s.tip} <b id="pts">0</b> points</p><img id="art" alt="Illustration for ${s.title}" style="max-height:220px;object-fit:cover"><div class="panel" id="game"></div>`;
+  setImg($("#art"),s.slide,s.char[0]);GAMES[s.id]($("#game"))}
+function score(ok,points){
+  if(ok){run.streak++;run.score+=points;popFloat("+"+points);SFX.correct()}
+  else{run.streak=0;run.miss++;run.score=Math.max(0,run.score-25);SFX.wrong()}
+  $("#pts").textContent=run.score}
+function finish(){
+  cleanup();const s=run.s,stars=run.miss===0?3:run.miss<3?2:1,old=data.best[s.id]||{score:0,stars:0};
+  data.best[s.id]={score:Math.max(old.score,run.score),stars:Math.max(old.stars,stars)};save();updateHUD();SFX.fanfare();SFX.cheer();spawnConfetti();
+  modal(`<h2 id="mTitle">${starText(stars)}</h2><p>Score: <b>${run.score}</b>. Mistakes: ${run.miss}.</p><div class="row"><button class="gold" data-map>Back to map</button><button data-go="${s.id}">Replay</button></div>`)}
+const shake=el=>{el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")};
+const opts=(list)=>shuffle(list.map((t,i)=>[t,i])).map(o=>`<button data-i="${o[1]}">${o[0]}</button>`).join("");
+/* one delegated click handler per game, removed on exit */
+function on(el,fn){const h=e=>{const b=e.target.closest("button");if(b&&!b.disabled)fn(b)};el.addEventListener("click",h);setCleanup(()=>el.removeEventListener("click",h))}
+function countdown(seconds,bar,end){
+  const stopAt=Date.now()+seconds*1000;let last=0;
+  const id=setInterval(()=>{const left=Math.max(0,(stopAt-Date.now())/1000),low=left<=10;bar.firstChild.style.width=clamp(left/seconds*100,0,100)+"%";bar.classList.toggle("low",low);bar.nextElementSibling.textContent=Math.ceil(left)+" s";
+    if(low&&Math.ceil(left)!==last){last=Math.ceil(left);SFX.tick()}
+    if(!left){clearInterval(id);end()}},200);
+  const stop=()=>clearInterval(id);setCleanup(stop);return stop}
+const timerHTML=s=>`<div class="timer"><i style="width:100%"></i></div><small>${s} s</small>`;
+
+/* ===== mini-games ===== */
+const GAMES={
+blanks(el){
+  let cur=null,left=CLOZE.length;
+  el.innerHTML=CLOZE.map((c,i)=>`<p>${c[0].replace("___",`<button class="blank" data-b="${i}" aria-label="Blank ${i+1}">?</button>`)}</p>`).join("")+`<div class="row">${shuffle(CLOZE.map(c=>c[1]).concat(EXTRA)).map(w=>`<button data-w="${w}">${w}</button>`).join("")}</div>`;
+  const pick=b=>{cur=b;$$(".blank").forEach(x=>x.classList.toggle("sel",x===b))};
+  pick(el.querySelector(".blank"));
+  on(el,b=>{
+    if(b.dataset.b){SFX.click();return pick(b)}
+    const ok=b.dataset.w===CLOZE[cur.dataset.b][1];score(ok,100+run.streak*20);
+    if(!ok){shake(b);return toast("That word bounces back. Try another.")}
+    cur.textContent=b.dataset.w;cur.classList.add("ok");cur.disabled=b.disabled=true;
+    if(--left)pick(el.querySelector(".blank:not(:disabled)"));else later(finish,900)})},
+truth(el){
+  let n=0,stop,open;
+  function card(){
+    open=true;el.innerHTML=`<p>Card ${n+1} of ${TF.length}. Multiplier ×${clamp(run.streak+1,1,4)}</p>${timerHTML(600)}<h3>${TF[n][0]}</h3><div class="row"><button data-v="1">⬅ REAL</button><button data-v="0">DELUSION ➡</button></div><div id="why" aria-live="polite"></div>`;
+    stop=countdown(600,el.querySelector(".timer"),()=>answer(null));el.querySelector("[data-v]").focus()}
+  function answer(v){
+    if(!open)return;open=false;stop();const ok=v===TF[n][1];score(ok,100*clamp(run.streak+1,1,4));
+    $$("[data-v]").forEach(b=>{b.disabled=true;const val=b.dataset.v==="1";if(val===TF[n][1])b.className="ok";else if(val===v)b.className="bad"});
+    $("#why").innerHTML=`<p><b>${ok?"Correct.":"Not quite."}</b> ${TF[n][2]}</p><button class="gold" data-next>${n===TF.length-1?"SEE RESULTS":"NEXT"}</button>`;
+    el.querySelector("[data-next]").focus()}
+  const next=()=>{if(++n<TF.length)card();else finish()};
+  on(el,b=>b.dataset.v?answer(b.dataset.v==="1"):next());
+  keys=e=>{if(open&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();answer(e.key==="ArrowLeft")}
+    else if(!open&&e.key==="Enter"&&e.target.tagName!=="BUTTON")next()};
+  card()},
+choice(el){
+  let n=0;
+  function card(){el.innerHTML=`<p>Question ${n+1} of ${MC.length}</p><h3>${MC[n][0]}</h3><div class="stack">${opts(MC[n][1])}</div><div id="why" aria-live="polite"></div>`;el.querySelector("button").focus()}
+  on(el,b=>{
+    if(b.hasAttribute("data-next")){if(++n<MC.length)card();else finish();return}
+    const q=MC[n],ok=+b.dataset.i===q[2];score(ok,100+run.streak*20);
+    el.querySelectorAll(".stack button").forEach(x=>{x.disabled=true;if(+x.dataset.i===q[2])x.className="ok"});
+    if(!ok){b.className="bad";shake(b)}
+    $("#why").innerHTML=`<p><b>Chandler:</b> ${ok?"“Look at you, winning things!”":"“Oh, that one is going to cost us.”"} ${q[3]}</p><button class="gold" data-next>Continue</button>`;
+    el.querySelector("[data-next]").focus()});
+  card()},
+match(el){
+  let word=null,found=0,tries=0;
+  const col=k=>shuffle(PAIRS.map((p,i)=>[p[k],i])).map(x=>`<button data-k="${k}" data-i="${x[1]}" aria-pressed="false">${x[0]}</button>`).join("");
+  el.innerHTML=`<p>Example: WORD · boasts → MEANING · proudly has</p><p aria-live="polite">Pairs <b id="found">0</b>/6. Attempts <b id="tries">0</b></p><div class="two"><div class="stack">${col(0)}</div><div class="stack">${col(1)}</div></div>`;
+  const clear=()=>$$('[data-k="0"]').forEach(x=>{x.classList.remove("sel");x.setAttribute("aria-pressed","false")});
+  on(el,b=>{
+    if(b.dataset.k==="0"){clear();word=b;b.classList.add("sel");b.setAttribute("aria-pressed","true");return SFX.flip()}
+    if(!word)return toast("Pick a word on the left first.");
+    const ok=word.dataset.i===b.dataset.i;$("#tries").textContent=++tries;score(ok,100+run.streak*20);
+    if(ok){SFX.match();clear();[word,b].forEach(x=>{x.className="ok";x.disabled=true});$("#found").textContent=++found;if(found===6)later(finish,900)}
+    else{shake(word);shake(b);clear()}
+    word=null})},
+bonus(el){
+  const list=shuffle(BONUS);let n=0;
+  el.innerHTML=`${timerHTML(750)}<div id="q"></div>`;
+  countdown(750,el.querySelector(".timer"),()=>{run.miss+=list.length-n;finish()});
+  function card(){$("#q").innerHTML=`<p>${n+1} of ${list.length}. Streak ${run.streak}</p><h3>${list[n][0]}</h3><div class="stack">${opts(list[n][1])}</div>`;$("#q button").focus()}
+  on(el,b=>{
+    const c=list[n][2],ok=+b.dataset.i===c;score(ok,100*clamp(run.streak+1,1,5));
+    el.querySelectorAll("button").forEach(x=>{x.disabled=true;if(+x.dataset.i===c)x.className="ok"});
+    if(!ok)b.className="bad";
+    n++;later(()=>n<list.length?card():finish(),900)});
+  card()}
+};
+
+/* ===== finale ===== */
+function finale(){
+  cleanup();const t=totals(),rank=t.score>=7500?"Keeper of the Purple Apartment":t.score>=4500?"Lightning Round Contender":"Grocery-Bag Rookie";
+  $("#finale").innerHTML=`<div class="panel center"><h2>${rank}</h2><p>Total score <b>${t.score}</b>. Stars ${t.stars}/15.</p><table><tr><th>Level</th><th>Stars</th><th>Best</th></tr>${SCENES.map(s=>`<tr><td>${s.title}</td><td>${starText(data.best[s.id].stars)}</td><td>${data.best[s.id].score}</td></tr>`).join("")}</table><p><button id="rewind">⏪ Rewind the tape</button></p></div>`;
+  show("finale");SFX.fanfare();spawnConfetti()}
+
+/* ===== handlers ===== */
+document.addEventListener("click",e=>{
+  initAudio();const b=e.target.closest("button");if(!b)return;
+  if(b.id==="play"){SFX.click();$("#pre").classList.add("gone");setTimeout(()=>{$("#pre").hidden=true;$("#start").focus()},600)}
+  else if(b.id==="start"||b.id==="toMap"||b.hasAttribute("data-map"))goMap();
+  else if(b.id==="sound"){data.mute=!data.mute;save();renderSound()}
+  else if(b.id==="final")finale();
+  else if(b.id==="rewind"){data.best={};save();toast("Tape rewound.");goMap()}
+  else if(b.dataset.id){SFX.click();brief(SCENES.find(s=>s.id===b.dataset.id))}
+  else if(b.dataset.go)play(SCENES.find(s=>s.id===b.dataset.go))});
+document.addEventListener("keydown",e=>{
+  if($("#pre").hidden===false)return;
+  if(e.key==="Escape")return goMap();
+  if(keys&&$("#modal").hidden){keys(e);if(e.defaultPrevented)return}
+  if(e.key.startsWith("Arrow")){
+    const scope=$("#modal").hidden?$(".screen.active"):$("#modal"),list=Array.from(scope.querySelectorAll("button:not(:disabled)"));
+    if(!list.length)return;e.preventDefault();const step=e.key==="ArrowRight"||e.key==="ArrowDown"?1:-1,i=list.indexOf(document.activeElement);
+    list[i<0?0:(i+step+list.length)%list.length].focus()}});
+
+/* ===== start ===== */
+$("header").inert=$("main").inert=false;
+setImg($("#cover"),"slide-001.jpg","N");
+$("#play").focus();
+updateHUD(); renderMap(); renderSound(); refreshIcons();
+})();
+</script>
+</body>
+</html>
+<!-- Required files next to game.html: slide-001.jpg, slide-003.jpg, slide-004.jpg, slide-005.jpg, slide-006.jpg, slide-010.jpg -->
