@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>On Air: The Orson Welles Vocab Arcade</title>
+<style>
+/* ===== theme: a 1938 radio studio at night ===== */
+:root{--bg:#100a08;--panel:#21150f;--ink:#f2e6c9;--gold:#e3bd6b;--wine:#6e1a27;--ok:#2f7d4a;--bad:#b3303f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#5c4523,transparent 60%),var(--bg);color:var(--ink);font:1.05rem/1.55 Georgia,serif}
+h1,h2,h3{font-family:"Bodoni MT",Didot,"Times New Roman",serif;color:var(--gold);line-height:1.15;margin:.4em 0}
+header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 14px;background:#090504;border-bottom:3px double var(--gold)}
+.mono,header{font-family:"Courier New",monospace;font-weight:700}
+.dot{display:inline-block;width:14px;height:14px;margin:0 3px;border:2px solid var(--gold);border-radius:50%}.dot.on{background:var(--gold)}
+main{max-width:860px;margin:auto;padding:16px}
+.screen{display:none}.screen.active{display:block;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+button{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--gold);border-radius:8px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 0 #000}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.main{background:var(--wine);font-weight:700}
+.center{text-align:center}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--gold);border-radius:6px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.reel{text-align:left;padding:10px;border-top:10px dashed var(--c)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.col{display:grid;gap:10px;flex:1;min-width:140px;align-content:start}
+.opt{display:block;width:100%;margin:8px 0;text-align:left}
+.ok{background:var(--ok)!important}.bad{background:var(--bad)!important}
+.sel{background:var(--gold);color:#1b1100}
+.blank{min-width:120px;padding:2px 8px;border-style:dashed;box-shadow:none}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.say{padding:10px 14px;background:var(--panel);border-left:4px solid var(--gold);font-style:italic}
+.bar{height:12px;background:#000;border:1px solid var(--gold);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.alarm i{background:var(--bad)}.alarm{animation:flash .6s infinite}
+@keyframes flash{50%{opacity:.35}}
+dialog{max-width:480px;width:92%;background:var(--panel);color:var(--ink);border:3px double var(--gold);border-radius:12px}
+dialog::backdrop{background:#000c}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#1b1100;padding:8px 18px;border-radius:20px}
+#toast:empty{display:none}
+.float{position:fixed;left:50%;top:40%;z-index:9;font:700 2rem "Courier New",monospace;color:var(--gold);pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.conf{position:fixed;top:-10px;width:8px;height:14px;z-index:9;pointer-events:none;animation:fall 2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(600deg)}}
+#pre{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);transition:transform .7s}
+#pre.gone{transform:translateY(-100%);visibility:hidden;transition:transform .7s,visibility 0s .7s}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #6b552c;padding:6px;text-align:left}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.conf,.float{display:none}}
+</style>
+</head>
+<body>
+<div id="pre"><h1>PLAY ▶</h1></div>
+<header>
+<span>📻 ON AIR ARCADE</span>
+<span id="dots" role="img"></span>
+<span id="score" aria-live="polite"></span>
+<span><button id="snd" aria-label="Toggle sound"></button> <button id="mapBtn" aria-label="Back to map">🗺️ Map</button></span>
+</header>
+<main>
+<section id="intro" class="screen active center"></section>
+<section id="map" class="screen"></section>
+<section id="scene" class="screen"></section>
+<section id="finale" class="screen"></section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+/* ===== data ===== */
+const KEY="wellesArcade_v1",SOUND="wellesArcade_sound_v1";
+const S=(id,num,title,char,color,slide,tag,obj,tip,flavor)=>({id,num,title,char,color,slide,tag,obj,tip,flavor});
+const SCENES=[
+S("blanks",1,"The Boy Wonder","The Announcer","#e3bd6b",2,"Fill in the blanks","Complete six lines.","Pick a blank, then a word.","The studio lights warm up. A young outsider has arrived."),
+S("truth",2,"The Broadcast","The Reporter","#d8596a",4,"Real or delusion","Judge seven claims.","Left arrow is REAL, right arrow is DELUSION.","Tango music plays. Then the bulletin breaks in."),
+S("choice",3,"The Labyrinth","The Architect","#73bfb0",5,"Multiple choice","Answer five questions.","You get one attempt each.","Every corridor has a mirror, and no corridor has a map."),
+S("match",4,"Deep Focus","The Cameraman","#a5b4ea",6,"Match the meaning","Connect six pairs.","Word first, meaning second.","Foreground, middle and background are all sharp."),
+S("bonus",5,"Final Transmission","The Trickster","#d596dc",11,"Timed bonus","Ten questions from every reel.","Streaks multiply your points.","The red lamp is on. The whole country is listening.")];
+/* sentence, answer */
+const BLANKS=[
+["Welles was an ___ artist who broke safe formulas.","audacious"],
+["He arrived in Hollywood as a ___.","boy wonder"],
+["He did not just change the message; he chose to ___ the format.","hijack"],
+["Silence on the radio is called ___.","dead air"],
+["The studios produced ___ entertainment.","disposable"],
+["A lack of money is a ___ that can inspire art.","constraint"]];
+/* statement, is it true, explanation */
+const TF=[
+["The 1938 broadcast lulled listeners with tango music.",true,"To lull means to calm someone until they relax their guard."],
+["Fake government officials weakened the illusion.",false,"They sealed it. This stage is called The Trap."],
+["Welles wanted a passive audience.",false,"He wanted active engagement: listeners and viewers had to think."],
+["Deep focus keeps near and far objects sharp.",true,"All three planes of the frame stay clear."],
+["In the Welles strategy, shadow can imply what light does not show.",true,"This is the strategy of omission: leaving something out on purpose."],
+["A deserted railway station served as a location for The Trial.",true,"The limitation became the genesis, or birth, of an innovation."],
+["The studio system relied on one unapologetic vision.",false,"It relied on committee approval. The single vision belongs to Welles."]];
+/* question, options (first is correct), reaction */
+const MC=[
+["What does “sleight of hand” mean?",["Skilful deception","A heavy hand","A written signature"],"A magician never drops the card."],
+["A “labyrinth without a center” is a mystery that…",["has no single answer","is solved at once","has no characters"],"You are learning to live in the maze."],
+["“Frantic” reports sound…",["wild and hurried","calm and slow","bored and flat"],"Hear that pulse in the voice."],
+["To defy a mandate is to…",["refuse to obey an order","follow an order","write an order"],"Studio bosses know the feeling."],
+["“Unyielding” integrity is integrity that…",["does not give in","changes daily","costs nothing"],"Firm to the last frame."]];
+/* word, meaning */
+const PAIRS=[["subversion","overturning from inside"],["omission","leaving something out"],["unfathomable","impossible to fully understand"],["command the room","hold everyone’s attention"],["genesis","the beginning or origin"],["audacious","daringly bold"]];
+
+/* ===== utilities ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const refreshIcons=()=>{}; /* emoji icons need no refresh */
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+let toastT;
+function toast(m){$("#toast").textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").textContent="",2200)}
+function popFloat(m){const e=document.createElement("div");e.className="float";e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),1000)}
+function spawnConfetti(){if(still.matches)return;const host=$("#dlg").open?$("#dlg"):document.body;for(let i=0;i<60;i++){const e=document.createElement("i");e.className="conf";e.style.cssText=`left:${Math.random()*100}vw;background:${SCENES[i%5].color};animation-delay:${Math.random()*.6}s`;host.append(e);setTimeout(()=>e.remove(),2700)}}
+const pic=(n,alt)=>{const f=`slide-${String(n).padStart(3,"0")}.jpg`;return `<img src="${f}" alt="${alt}" data-file="${f}" loading="eager">`};
+/* every image gets an onerror fallback */
+function wire(root){$$("img",root).forEach(i=>i.onerror=()=>{i.onerror=null;console.warn("missing asset: "+i.dataset.file);const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6e1a27"/><stop offset="1" stop-color="#21150f"/></linearGradient></defs><rect width="160" height="90" fill="url(#g)"/><text x="80" y="58" font-size="40" text-anchor="middle" fill="#e3bd6b">${(i.alt||"?")[0]}</text></svg>`;i.src="data:image/svg+xml,"+encodeURIComponent(svg)})}
+function paint(el,html){el.innerHTML=html;wire(el)}
+
+/* ===== sound ===== */
+let ac,muted=false,save={};
+try{muted=localStorage.getItem(SOUND)==="off";save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function tone(freq,dur,type="sine",vol=.12,when=0){if(muted||!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function noiseBurst(dur,vol){if(muted||!ac)return;const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(ac.destination);s.start()}
+const chord=(a,type)=>a.forEach((f,i)=>tone(f,.25,type,.1,i*.11));
+const sfx={click:()=>tone(420,.06,"square",.05),flip:()=>tone(300,.12,"triangle"),correct:()=>chord([523,784]),wrong:()=>chord([220,150],"sawtooth"),match:()=>chord([440,554,659]),fanfare:()=>chord([392,523,659,784],"triangle"),tick:()=>tone(900,.04,"square",.06),cheer:()=>noiseBurst(1.2,.12)};
+function renderSound(){$("#snd").textContent=muted?"🔇":"🔊";$("#snd").setAttribute("aria-pressed",muted)}
+
+/* ===== state and navigation ===== */
+let cleanup=null,run=null;
+function setCleanup(fn){if(cleanup)cleanup();cleanup=fn}
+const total=k=>SCENES.reduce((n,s)=>n+((save[s.id]||{})[k]||0),0);
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+function updateHUD(){const done=SCENES.filter(s=>save[s.id]).length;$("#dots").innerHTML=SCENES.map(s=>`<i class="dot${save[s.id]?" on":""}"></i>`).join("");$("#dots").setAttribute("aria-label",`${done} of 5 levels complete`);$("#score").textContent=run?`TAKE ${run.score}`:`SCORE ${total("score")}`}
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));scrollTo(0,0)}
+function toMap(){setCleanup(null);run=null;if($("#dlg").open)$("#dlg").close();renderMap();updateHUD();show("map")}
+function renderMap(){paint($("#map"),`<h2>Choose any reel</h2><div class="grid">${SCENES.map(s=>{const p=save[s.id];return `<button class="reel" style="--c:${s.color}" data-level="${s.id}">${pic(s.slide,s.title)}<h3>${s.num}. ${s.title}</h3><div>🎙️ ${s.char}</div><div aria-label="${p?p.stars:0} of 3 stars">${stars(p?p.stars:0)}</div><div class="mono">${p?"BEST "+p.score:"Not played yet"}</div></button>`}).join("")}</div>${SCENES.every(s=>save[s.id])?'<p class="center"><button class="main" data-act="final">🏆 The Final Broadcast</button></p>':""}`)}
+function modal(html){const d=$("#dlg");paint(d,html);if(!d.open)d.showModal();const b=$(".main",d);if(b)b.focus()}
+function brief(s){modal(`<h2 id="dlgTitle">${s.title}</h2>${pic(s.slide,s.title)}<p class="say">${s.char}: “${s.flavor}”</p><p><b>${s.tag}.</b> ${s.obj} ${s.tip}</p><div class="row"><button class="main" data-start="${s.id}">Start ▶</button><button data-act="map">Back</button></div>`)}
+
+/* ===== scoring ===== */
+function good(mult=1){const p=(100+Math.min(run.streak,5)*20)*mult;run.streak++;run.score+=p;sfx.correct();popFloat("+"+p);updateHUD()}
+function bad(el){run.streak=0;run.miss++;run.score=Math.max(0,run.score-30);sfx.wrong();popFloat("−30");if(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}updateHUD()}
+function finish(){const s=run.scene,n=run.miss===0?3:run.miss<=2?2:1,score=run.score,old=save[s.id]||{score:0,stars:0};setCleanup(null);save[s.id]={score:Math.max(score,old.score),stars:Math.max(n,old.stars)};persist();run=null;updateHUD();renderMap();
+modal(`<h2 id="dlgTitle">${s.title}: that’s a wrap</h2><h2 aria-label="${n} of 3 stars">${stars(n)}</h2><p>Score ${score}. Best ${save[s.id].score}.</p><div class="row"><button class="main" data-act="map">Back to map</button><button data-start="${s.id}">Replay</button></div>`);sfx.fanfare();sfx.cheer();spawnConfetti()}
+function frame(body){const s=run.scene;paint($("#scene"),`<h2>${s.title}</h2><p class="mono">${s.tag}. ${s.tip}</p>${body}<p><button data-act="map">← Back to map</button></p>`)}
+/* each game owns its timeouts */
+function timers(){const list=[];setCleanup(()=>{list.forEach(id=>{clearTimeout(id);clearInterval(id)});$("#scene").onclick=null});return list}
+
+/* ===== mini-games ===== */
+const GAMES={
+blanks(el){const T=timers();let cur=0,left=BLANKS.length;
+frame(`${pic(2,"Young Welles")}<ol>${BLANKS.map((b,i)=>`<li>${b[0].replace("___",`<button class="blank" data-b="${i}" aria-label="Blank ${i+1}">?</button>`)}</li>`).join("")}</ol><div class="row">${shuffle(BLANKS).map(b=>`<button data-w="${b[1]}">${b[1]}</button>`).join("")}</div>`);
+const pick=i=>{cur=i;$$("[data-b]",el).forEach(b=>b.classList.toggle("sel",+b.dataset.b===i))};pick(0);
+el.onclick=e=>{const b=e.target.closest("[data-b]"),w=e.target.closest("[data-w]");if(b){sfx.click();pick(+b.dataset.b)}if(!w||!left)return;const t=$(`[data-b="${cur}"]`,el);
+if(w.dataset.w!==BLANKS[cur][1]){bad(w);toast("The word bounces back.");return}
+good();t.textContent=w.dataset.w;t.disabled=true;t.classList.remove("sel");t.classList.add("ok");w.remove();
+if(--left)pick(+$("[data-b]:not(:disabled)",el).dataset.b);else T.push(setTimeout(finish,800))}},
+truth(el){const T=timers();let i=0,locked=false,tick;const list=shuffle(TF);
+function card(){locked=false;const end=Date.now()+600000;
+frame(`<p class="mono">Claim ${i+1}/${list.length} · streak <span id="st">${run.streak}</span></p><div class="bar"><i id="tb" style="width:100%"></i></div><p class="mono" id="tl">10:00</p><h3>${list[i][0]}</h3><div class="row"><button data-v="1">← REAL</button><button data-v="0">DELUSION →</button></div><div id="ex" aria-live="polite"></div>`);
+tick=setInterval(()=>{const ms=Math.max(0,end-Date.now()),s=Math.ceil(ms/1000);$("#tb",el).style.width=ms/6000+"%";$("#tl",el).textContent=`${s/60|0}:${String(s%60).padStart(2,"0")}`;if(!ms)answer(null)},250);T.push(tick)}
+function answer(v){if(locked)return;locked=true;clearInterval(tick);const c=list[i],ok=v===c[1];ok?good():bad($("h3",el));$("#st",el).textContent=run.streak;
+$$("[data-v]",el).forEach(b=>{b.disabled=true;if((b.dataset.v==="1")===c[1])b.classList.add("ok")});
+paint($("#ex",el),`<p class="say">${ok?"Correct.":"Not this time."} ${c[2]}</p><button class="main" data-next>${i===list.length-1?"SEE RESULTS":"NEXT"}</button>`);$("[data-next]",el).focus()}
+el.onclick=e=>{const v=e.target.closest("[data-v]");if(v)answer(v.dataset.v==="1");if(e.target.closest("[data-next]")){sfx.flip();++i<list.length?card():finish()}};
+card()},
+choice(el){let i=0;
+function ask(){const q=MC[i];frame(`<p class="mono">Question ${i+1}/${MC.length}</p><h3>${q[0]}</h3>${shuffle(q[1]).map(o=>`<button class="opt" data-o="${o}">${o}</button>`).join("")}<div id="ex" aria-live="polite"></div>`)}
+timers();el.onclick=e=>{const o=e.target.closest("[data-o]");if(e.target.closest("[data-next]"))return ++i<MC.length?ask():finish();if(!o||$("[data-next]",el))return;const q=MC[i],ok=o.dataset.o===q[1][0];ok?good():bad(o);
+$$("[data-o]",el).forEach(b=>{b.disabled=true;if(b.dataset.o===q[1][0])b.classList.add("ok")});if(!ok)o.classList.add("bad");
+paint($("#ex",el),`<p class="say">${run.scene.char}: “${ok?q[2]:"A wrong turn. The answer is: "+q[1][0]+"."}”</p><button class="main" data-next>${i===MC.length-1?"SEE RESULTS":"NEXT"}</button>`);$("[data-next]",el).focus()};
+ask()},
+match(el){const T=timers();let pick=null,found=0,tries=0;
+const col=(list,side)=>`<div class="col">${shuffle(list).map(p=>`<button data-k="${p[0]}" data-s="${side}">${p[side]}</button>`).join("")}</div>`;
+frame(`<p class="say">Example: WORD · boasts → MEANING · proudly has</p><p class="mono" id="ct" aria-live="polite">Pairs 0/6 · attempts 0</p><div class="row">${col(PAIRS,0)}${col(PAIRS,1)}</div>`);
+el.onclick=e=>{const b=e.target.closest("[data-k]");if(!b||b.disabled)return;
+if(b.dataset.s==="0"){$$("[data-k]",el).forEach(x=>x.classList.remove("sel"));pick=b;b.classList.add("sel");sfx.flip();return}
+if(!pick)return toast("Choose a word first.");tries++;pick.classList.remove("sel");
+if(pick.dataset.k===b.dataset.k){[pick,b].forEach(x=>{x.disabled=true;x.classList.add("ok")});found++;good();sfx.match()}else{bad(b);pick.classList.add("shake");const p=pick;T.push(setTimeout(()=>p.classList.remove("shake"),450))}
+pick=null;$("#ct",el).textContent=`Pairs ${found}/6 · attempts ${tries}`;if(found===6)T.push(setTimeout(finish,800))}},
+bonus(el){const T=timers();
+const pool=shuffle([...MC.map(q=>[q[0],q[1][0],q[1]]),...TF.map(c=>["True or false: "+c[0],c[1]?"True":"False",["True","False"]]),...BLANKS.map(b=>[b[0],b[1],[b[1],...shuffle(BLANKS.filter(x=>x!==b)).slice(0,2).map(x=>x[1])]]),...PAIRS.map(p=>[`Which word means “${p[1]}”?`,p[0],[p[0],...shuffle(PAIRS.filter(x=>x!==p)).slice(0,2).map(x=>x[0])]])]).slice(0,10);
+let i=0,locked=false,last=0;const end=Date.now()+750000;
+function ask(){locked=false;const q=pool[i];frame(`<p class="mono">Signal ${i+1}/10 · multiplier ×<span id="mx">${clamp(1+(run.streak/3|0),1,4)}</span> · <span id="tl"></span></p><div class="bar" id="br"><i id="tb"></i></div><h3>${q[0]}</h3>${shuffle(q[2]).map(o=>`<button class="opt" data-o="${o}">${o}</button>`).join("")}`);clock()}
+function clock(){const ms=Math.max(0,end-Date.now()),s=Math.ceil(ms/1000);$("#tb",el).style.width=ms/7500+"%";$("#tl",el).textContent=s+" s";$("#br",el).classList.toggle("alarm",s<=30);if(s<=10&&s!==last){last=s;sfx.tick()}if(!ms){run.miss+=10-i-(locked?1:0);finish()}}
+T.push(setInterval(clock,250));
+el.onclick=e=>{const o=e.target.closest("[data-o]");if(!o||locked)return;locked=true;const q=pool[i],ok=o.dataset.o===q[1];ok?good(clamp(1+(run.streak/3|0),1,4)):bad(o);o.classList.add(ok?"ok":"bad");$$("[data-o]",el).forEach(b=>{if(b.dataset.o===q[1])b.classList.add("ok")});
+T.push(setTimeout(()=>++i<10?ask():finish(),1100))};
+ask()}};
+function start(id){const s=SCENES.find(x=>x.id===id);setCleanup(null);$("#dlg").close();run={scene:s,score:0,miss:0,streak:0};show("scene");updateHUD();GAMES[id]($("#scene"));const b=$("#scene button:not(:disabled)");if(b)b.focus()}
+
+/* ===== finale ===== */
+function finale(){const sc=total("score"),rank=sc>=4800?"Legend of the Airwaves":sc>=3600?"Master of Illusion":sc>=2400?"Studio Disruptor":"Rising Apprentice";
+paint($("#finale"),`<div class="center">${pic(12,"Exit sign")}<h1>${rank}</h1><p class="mono">SCORE ${sc} · STARS ${total("stars")}/15</p></div><table><tr><th>Level</th><th>Stars</th><th>Best</th></tr>${SCENES.map(s=>`<tr><td>${s.title}</td><td>${stars(save[s.id].stars)}</td><td>${save[s.id].score}</td></tr>`).join("")}</table><div class="row"><button class="main" data-act="map">Back to map</button><button data-act="reset">⏪ Rewind the tape</button></div>`);show("finale");sfx.fanfare();spawnConfetti()}
+
+/* ===== handlers ===== */
+let armed=false;
+document.addEventListener("click",e=>{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}
+const b=e.target.closest("button");if(!b)return;const a=b.dataset.act;
+if(b.dataset.level){sfx.click();brief(SCENES.find(s=>s.id===b.dataset.level))}
+if(b.dataset.start)start(b.dataset.start);
+if(a==="map"||b.id==="mapBtn"){sfx.click();toMap()}
+if(a==="final")finale();
+if(a==="reset"){if(!armed){armed=true;b.textContent="Click again to erase progress";return}armed=false;save={};persist();toMap();toast("Tape rewound.")}
+if(b.id==="snd"){muted=!muted;try{localStorage.setItem(SOUND,muted?"off":"on")}catch(err){}renderSound();sfx.click()}});
+$("#dlg").addEventListener("cancel",e=>{e.preventDefault();toMap()});
+document.addEventListener("keydown",e=>{
+if(e.key==="Escape"){if(!$("#dlg").open)toMap();return}
+if(e.key==="Enter"){if(e.repeat){e.preventDefault();return}const n=$("#scene.active [data-next]");if(n&&!e.target.closest("button")){e.preventDefault();n.click()}return}
+if(!e.key.startsWith("Arrow"))return;
+if(run&&run.scene.id==="truth"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){const v=$(`[data-v="${e.key==="ArrowLeft"?1:0}"]`);if(v&&!v.disabled){e.preventDefault();v.click()}return}
+const host=$("#dlg").open?$("#dlg"):$(".screen.active"),f=$$("button:not(:disabled)",host);if(!f.length)return;e.preventDefault();const d=e.key==="ArrowRight"||e.key==="ArrowDown"?1:-1,i=f.indexOf(document.activeElement);f[i<0?0:(i+d+f.length)%f.length].focus()});
+
+/* ===== boot ===== */
+paint($("#intro"),`${pic(1,"On Air")}<h1>On Air: The Orson Welles Arcade</h1><p>The year is 1938 and the microphone is yours. Play five reels, learn the language of bold ideas and earn your place on the airwaves.</p><p><button class="main" data-act="map">Enter the studio ▶</button></p>`);
+setTimeout(()=>$("#pre").classList.add("gone"),900);
+updateHUD();renderMap();renderSound();refreshIcons();
+})();
+</script>
+</body>
+</html>
+<!-- Referenced assets (keep next to this file): slide-001.jpg, slide-002.jpg, slide-004.jpg, slide-005.jpg, slide-006.jpg, slide-011.jpg, slide-012.jpg -->
