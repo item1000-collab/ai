@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Prompt Zoo: Keeper’s Arcade</title>
+<style>
+/* ===== theme: zoo at dusk ===== */
+:root{--night:#17251f;--paper:#f4e9cd;--ink:#2b2418;--brass:#e2b447;--ok:#2e7d46;--bad:#b3392d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#6a5640,#2c4034 40%,var(--night) 75%) fixed;color:var(--paper);font:17px/1.55 Georgia,serif}
+header{position:sticky;top:0;z-index:5;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.6rem 1rem;background:#0f1a15;border-bottom:3px solid var(--brass)}
+main{max-width:56rem;margin:auto;padding:1rem}
+h1,h2,h3{font-family:"Palatino Linotype",Palatino,serif;line-height:1.2}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--paper);border:2px solid var(--brass);border-radius:10px;padding:.55rem 1rem;box-shadow:0 4px 0 #0007}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:default;opacity:.55}
+button:focus-visible{outline:3px solid #6cc4ff;outline-offset:3px}
+button.big{background:var(--brass);font-weight:700;font-size:1.2rem}
+img{display:block;width:100%;height:auto;border:3px solid var(--brass);border-radius:10px}
+.screen{display:none;text-align:center}
+.screen.active{display:block;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:1rem;margin:1rem 0}
+.card,.panel,dialog{background:var(--paper);color:var(--ink);border-radius:14px}
+.card{text-align:left;padding:.7rem}
+.panel{padding:1.2rem;margin-top:1rem}
+.row{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;margin:.9rem 0}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:.7rem}
+.cols>div{display:grid;gap:.6rem;align-content:start}
+.ok{background:var(--ok)!important;color:#fff!important;opacity:1!important}
+.bad{background:var(--bad)!important;color:#fff!important;animation:shake .4s}
+.sel{background:var(--brass)}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.bar{height:12px;background:#0003;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ok)}
+.hot{color:var(--bad);animation:flash .7s infinite alternate}
+@keyframes flash{to{opacity:.3}}
+dialog{border:4px solid var(--brass);max-width:min(30rem,92vw);text-align:center}
+dialog::backdrop{background:#000a}
+#pre{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--night);color:var(--brass);font-size:3rem;transition:transform .7s}
+#pre.gone{transform:translateY(-105%);visibility:hidden;transition:transform .7s,visibility 0s .7s}
+#toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:15;background:var(--brass);color:var(--ink);padding:.4rem 1rem;border-radius:9px}
+#toast:empty{display:none}
+.bit{position:fixed;top:-12px;width:9px;height:14px;z-index:30;pointer-events:none;animation:fall 2s forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(700deg)}}
+.pop{position:fixed;left:50%;top:40%;font-size:2rem;font-weight:700;color:var(--brass);text-shadow:0 2px 6px #000;pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{opacity:0;transform:translateY(-4rem)}}
+@media(max-width:520px){.cols{grid-template-columns:1fr 1fr;font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit,.pop{display:none}}
+</style>
+</head>
+<body>
+<div id="pre">PLAY ▶</div>
+<header>
+<strong>🦊 Keeper’s Arcade</strong>
+<span id="dots" role="img"></span>
+<span id="score" aria-live="polite"></span>
+<span><button id="snd" aria-label="Toggle sound"></button> <button id="mapBtn" aria-label="Back to map">🗺️ Map</button></span>
+</header>
+<main>
+<section class="screen active" id="intro">
+<h1>The Prompt Zoo</h1>
+<div id="hero"></div>
+<p>Dusk falls over the menagerie, and the gates need a new keeper. Visit five enclosures, learn the language of each beast, and earn your keys.</p>
+<button class="big" id="enter">Open the gates</button>
+</section>
+<section class="screen" id="map"><h2>Zoo map</h2><p>Visit any enclosure in any order.</p><div class="grid" id="cards"></div><button class="big" id="final" hidden>Final ceremony</button></section>
+<section class="screen" id="scene"><h2 id="title"></h2><p id="flavor"></p><div class="panel" id="stage"></div></section>
+<section class="screen" id="finale"></section>
+</main>
+<dialog id="modal" aria-labelledby="mh"></dialog>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+
+/* ===== data ===== */
+const SCENES=[
+{id:"fill",num:1,title:"The Three Pens",char:"🐘 Elephant",color:"#7b8c8a",slide:"slide-002.jpg",tag:"Fill the blanks",obj:"Complete the enclosure notes.",tip:"Pick a blank, then a word.",flavor:"“Read my sign carefully,” rumbles the elephant."},
+{id:"tf",num:2,title:"Visitor Rules",char:"🎩 The Keeper",color:"#9a7420",slide:"slide-005.jpg",tag:"True or false",obj:"Judge each claim.",tip:"Left arrow is True, right arrow is False.",flavor:"“Rules keep everyone safe,” says the Keeper."},
+{id:"mc",num:3,title:"The Aviary",char:"🦜 Parrot",color:"#b3572c",slide:"slide-003.jpg",tag:"Multiple choice",obj:"Answer the bird questions.",tip:"You get one attempt each.",flavor:"“Talk to me! Talk to me!” squawks the parrot."},
+{id:"match",num:4,title:"Specimen Sheets",char:"🪶 Heron",color:"#2b6c8f",slide:"slide-004.jpg",tag:"Match the meaning",obj:"Pair six words with meanings.",tip:"Example: WORD · boasts → MEANING · proudly has.",flavor:"“Precision,” whispers the heron."},
+{id:"bonus",num:5,title:"Night Exhibit",char:"🦊 Fox",color:"#7b4a8e",slide:"slide-006.jpg",tag:"Timed bonus",obj:"Mixed questions, 750 seconds.",tip:"Streaks multiply your points.",flavor:"“Catch me before the lanterns fade,” grins the fox."}];
+const BLANKS=[
+["Gemini boasts ___ memory and usage.","unlimited"],
+["It is strictly ___ to four territories.","geo-restricted"],
+["Grok ___ human-verification gates.","bypasses"],
+["Grok suffers from severe free-time ___ limits.","stamina"],
+["Muse & Dot are newer, ___ specimens.","bounded"],
+["They test the limits of their ___.","enclosures"]];
+const FACTS=[
+["The guide says not to feed the word “persons” to a model.",true,"It recommends specific names or “woman/man”."],
+["Long, complex paragraphs help the specimens.",false,"They overwhelm them. Use short, distinct sentences."],
+["For photo stories, build the scenery before adding characters.",true,"Habitat first: generate the empty setting."],
+["AI models have a native sense of height.",false,"Heights must be written in brackets in every prompt."],
+["AI Audio Overviews can scramble their inputs.",true,"They can also hallucinate."],
+["Strict rules give perfect control of a model.",false,"Success means adapting and collaborating."]];
+const QUIZ=[
+["Which bird is talkative and quick?",["Seedream","ChatGPT","Grok"],1],
+["ChatGPT hallucinates ___ text.",["illegible","ancient","musical"],0],
+["Seedream is slow but unmatched in ___.",["volume","price","precision"],2],
+["Background “continuity” means the setting",["stays consistent","gets brighter","disappears"],0],
+["A “meticulous” nest builder is",["careless","very careful","noisy"],1]];
+const PAIRS=[["menagerie","a varied collection of animals"],["unruly","hard to control"],["illegible","impossible to read"],["hardcode","write a fixed value in directly"],["payload","the content that matters"],["hallucinate","invent false content"]];
+
+/* ===== utilities ===== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const refreshIcons=()=>{}; /* emoji icons need no refresh */
+let toastT;
+function toast(m){$("#toast").textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").textContent="",1800);}
+function fx(cls,text,style){const e=document.createElement("span");e.className=cls;e.textContent=text;e.style.cssText=style||"";document.body.append(e);setTimeout(()=>e.remove(),2100);}
+const popFloat=t=>fx("pop",t);
+function spawnConfetti(){for(let i=0;i<60;i++)fx("bit","",`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 75% 60%);animation-delay:${Math.random()*.5}s`);}
+const img=(file,alt)=>`<img src="${file}" alt="${alt}" loading="eager">`;
+function arm(){$$("img").forEach(i=>i.onerror=()=>{i.onerror=null;console.warn("missing asset: "+i.getAttribute("src"));i.src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><linearGradient id="g"><stop stop-color="#2f4a3a"/><stop offset="1" stop-color="#9a7420"/></linearGradient><rect width="160" height="90" fill="url(#g)"/><text x="80" y="58" font-size="36" fill="#fff" text-anchor="middle">${i.alt.charAt(0)}</text></svg>`);});}
+
+/* ===== storage ===== */
+const KEY="promptZoo.v1";
+let save={best:{},mute:false};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem(KEY)));}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
+
+/* ===== sound ===== */
+let ac;
+function tone(f,d=.12,type="sine",vol=.15,when=0){if(!ac||save.mute)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);}
+function noiseBurst(d=.5,vol=.08){if(!ac||save.mute)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(ac.destination);s.start();}
+const notes=(list,type)=>list.forEach((f,i)=>tone(f,.18,type,.12,i*.1));
+const sfx={click:()=>tone(420,.05),flip:()=>notes([300,450]),correct:()=>notes([523,784]),wrong:()=>notes([220,150],"sawtooth"),match:()=>notes([659,880,988]),fanfare:()=>notes([523,659,784,1047],"triangle"),tick:()=>tone(900,.03,"square",.05),cheer:()=>noiseBurst(1)};
+document.addEventListener("click",e=>{const C=window.AudioContext||window.webkitAudioContext;if(!ac&&C)ac=new C();if(e.target.closest("button"))sfx.click();},true);
+
+/* ===== shell ===== */
+const stage=$("#stage"),modal=$("#modal");
+let cleanup=null,keys=null,run=null;
+function setCleanup(fn){if(cleanup)cleanup();cleanup=fn;}
+function leave(){setCleanup(null);keys=null;run=null;stage.onclick=null;stage.innerHTML="";}
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));scrollTo(0,0);}
+function toMap(){leave();if(modal.open)modal.close();renderMap();updateHUD();show("map");}
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+const total=k=>Object.values(save.best).reduce((s,b)=>s+b[k],0);
+function updateHUD(){const done=SCENES.filter(s=>save.best[s.id]).length;$("#dots").textContent=SCENES.map(s=>save.best[s.id]?"●":"○").join(" ");$("#dots").setAttribute("aria-label",`${done} of ${SCENES.length} enclosures complete`);$("#score").textContent="Score "+(run?run.pts:total("score"));}
+function renderSound(){$("#snd").textContent=save.mute?"🔇":"🔊";$("#snd").setAttribute("aria-pressed",save.mute);}
+function renderMap(){$("#cards").innerHTML=SCENES.map(s=>{const b=save.best[s.id];return `<button class="card" data-id="${s.id}" style="border-color:${s.color}">${img(s.slide,s.title)}<h3>${s.num}. ${s.title}</h3>${s.char} · ${s.tag}<br>${b?stars(b.stars)+" · Best "+b.score:"Not visited yet"}</button>`;}).join("");$("#final").hidden=!SCENES.every(s=>save.best[s.id]);arm();}
+function dialog(html,go){modal.innerHTML=html+'<div class="row"><button class="big" id="go">Continue</button></div>';modal.showModal();$("#go").onclick=()=>{modal.close();go();};}
+function brief(s){dialog(`<h2 id="mh">${s.title}</h2><p>${s.char}: ${s.obj}</p><p>${s.tip}</p>`,()=>start(s));}
+function start(s){leave();run={s,pts:0,miss:0,streak:0};$("#title").textContent=s.title;$("#flavor").textContent=s.flavor;show("scene");updateHUD();GAMES[s.id]();const b=stage.querySelector("button");if(b)b.focus();}
+function hit(mult=1){run.streak++;const p=(100+20*run.streak)*mult;run.pts+=p;sfx.correct();popFloat("+"+p);updateHUD();}
+function fail(){run.miss++;run.streak=0;run.pts=Math.max(0,run.pts-30);sfx.wrong();updateHUD();}
+function finish(){const {s,pts,miss}=run,n=miss===0?3:miss<3?2:1,old=save.best[s.id]||{score:0,stars:0};save.best[s.id]={score:Math.max(pts,old.score),stars:Math.max(n,old.stars)};persist();leave();updateHUD();sfx.fanfare();sfx.cheer();spawnConfetti();dialog(`<h2 id="mh">${s.title} complete</h2><p style="font-size:2rem">${stars(n)}</p><p>Score ${pts}. Mistakes ${miss}.</p>`,toMap);}
+const nextButton=(last,fn)=>{stage.insertAdjacentHTML("beforeend",`<div class="row"><button class="big" id="next">${last?"SEE RESULTS":"NEXT"}</button></div>`);const b=$("#next");b.onclick=e=>{e.stopPropagation();fn();};b.focus();};
+/* countdown that returns its own stop function */
+function timer(sec,onEnd){const end=Date.now()+sec*1000;const id=setInterval(()=>{const left=clamp((end-Date.now())/1000,0,sec),bar=$("#bar"),t=$("#time");if(bar)bar.style.width=left/sec*100+"%";if(t){t.textContent=Math.ceil(left)+"s";t.classList.toggle("hot",left<=60);if(left<=10&&left>0)sfx.tick();}if(!left){clearInterval(id);onEnd();}},500);return ()=>clearInterval(id);}
+const clock=sec=>`<div class="bar"><i id="bar"></i></div><p id="time">${sec}s</p>`;
+
+/* ===== mini-games ===== */
+const GAMES={
+fill(){let sel=0,left=BLANKS.length;
+stage.innerHTML=BLANKS.map((b,i)=>`<p>${b[0].replace("___",`<button data-b="${i}" aria-label="Blank ${i+1}">_____</button>`)}</p>`).join("")+`<div class="row" aria-label="Word bank">${shuffle(BLANKS.map(b=>b[1])).map(w=>`<button data-w="${w}">${w}</button>`).join("")}</div>`;
+const pick=i=>{sel=i;$$("[data-b]").forEach(b=>b.classList.toggle("sel",+b.dataset.b===i));};pick(0);
+stage.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.b){pick(+b.dataset.b);return;}
+const slot=$(`[data-b="${sel}"]`);b.classList.remove("bad");
+if(b.dataset.w===BLANKS[sel][1]){slot.textContent=b.dataset.w;slot.classList.add("ok");slot.disabled=b.disabled=true;hit();if(!--left){nextButton(true,finish);return;}pick(+$$("[data-b]").find(x=>!x.disabled).dataset.b);}
+else{void b.offsetWidth;b.classList.add("bad");fail();toast("That word bounces back.");}};},
+tf(){let i=0,stop,open=false;setCleanup(()=>stop&&stop());
+const answer=v=>{if(!open)return;open=false;stop();const f=FACTS[i],good=v===f[1];good?hit(Math.min(run.streak+1,3)):fail();
+$$("[data-v]").forEach(b=>{b.disabled=true;if((b.dataset.v==="1")===f[1])b.classList.add("ok");else if((b.dataset.v==="1")===v)b.classList.add("bad");});
+stage.insertAdjacentHTML("beforeend",`<p role="status"><b>${good?"Correct.":v===null?"Time is up.":"Not quite."}</b> ${f[2]}</p>`);
+nextButton(i===FACTS.length-1,()=>{if(++i<FACTS.length)draw();else finish();});};
+const draw=()=>{open=true;stage.innerHTML=`${clock(600)}<h3>${FACTS[i][0]}</h3><div class="row"><button data-v="1">← True</button><button data-v="0">False →</button></div>`;stop=timer(600,()=>answer(null));$("[data-v]").focus();};
+stage.onclick=e=>{const b=e.target.closest("[data-v]");if(b)answer(b.dataset.v==="1");};
+keys=k=>{if(k==="ArrowLeft")answer(true);if(k==="ArrowRight")answer(false);};draw();},
+mc(){let i=0;const draw=()=>{const q=QUIZ[i];stage.innerHTML=`<h3>${q[0]}</h3><div class="row">${q[1].map((o,j)=>`<button data-o="${j}">${o}</button>`).join("")}</div>`;$("[data-o]").focus();};
+stage.onclick=e=>{const b=e.target.closest("[data-o]");if(!b||b.disabled)return;const a=QUIZ[i][2],good=+b.dataset.o===a;good?hit():fail();$$("[data-o]").forEach(x=>x.disabled=true);$(`[data-o="${a}"]`).classList.add("ok");if(!good)b.classList.add("bad");
+stage.insertAdjacentHTML("beforeend",`<p role="status">🦜 ${good?"“Brilliant! Brilliant!”":"“Squawk! Look at the green one!”"}</p>`);nextButton(i===QUIZ.length-1,()=>{if(++i<QUIZ.length)draw();else finish();});};draw();},
+match(){let word=null,found=0,tries=0;
+const col=(list,side)=>`<div>${shuffle(list.map((p,i)=>`<button data-${side}="${i}">${p[side==="w"?0:1]}</button>`)).join("")}</div>`;
+stage.innerHTML=`<p>WORD · boasts → MEANING · proudly has</p><p id="count" role="status">Pairs 0/6 · Attempts 0</p><div class="cols">${col(PAIRS,"w")}${col(PAIRS,"m")}</div>`;
+stage.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;$$(".bad").forEach(x=>x.classList.remove("bad"));
+if(b.dataset.w){if(word)word.classList.remove("sel");word=b;b.classList.add("sel");sfx.flip();return;}
+if(!b.dataset.m)return;if(!word){toast("Choose a word first.");return;}
+tries++;word.classList.remove("sel");
+if(word.dataset.w===b.dataset.m){[word,b].forEach(x=>{x.classList.add("ok");x.disabled=true;});found++;hit();sfx.match();}else{word.classList.add("bad");b.classList.add("bad");fail();}
+word=null;$("#count").textContent=`Pairs ${found}/6 · Attempts ${tries}`;if(found===6)nextButton(true,finish);};},
+bonus(){const pool=shuffle([...QUIZ.map(q=>[q[0],q[1],q[1][q[2]]]),...FACTS.map(f=>[f[0],["True","False"],f[1]?"True":"False"]),...BLANKS.map(b=>[b[0],shuffle([b[1],...shuffle(BLANKS.filter(x=>x!==b)).slice(0,2).map(x=>x[1])]),b[1]]),...PAIRS.map(p=>[`Which word means “${p[1]}”?`,shuffle([p[0],...shuffle(PAIRS.filter(x=>x!==p)).slice(0,2).map(x=>x[0])]),p[0]])]).slice(0,12);
+let i=0,wait;stage.innerHTML=clock(750)+'<div id="q"></div>';const stop=timer(750,()=>{toast("The lanterns are out.");finish();});setCleanup(()=>{stop();clearTimeout(wait);});
+const draw=()=>{$("#q").innerHTML=`<p>Question ${i+1}/12 · Streak ${run.streak}</p><h3>${pool[i][0]}</h3><div class="row">${pool[i][1].map(o=>`<button data-a="${o}">${o}</button>`).join("")}</div>`;$("[data-a]").focus();};
+stage.onclick=e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const good=b.dataset.a===pool[i][2];$$("[data-a]").forEach(x=>{x.disabled=true;if(x.dataset.a===pool[i][2])x.classList.add("ok");});if(good)hit(Math.min(run.streak+1,4));else{b.classList.add("bad");fail();}wait=setTimeout(()=>{if(++i<pool.length)draw();else finish();},1400);};draw();}
+};
+
+/* ===== finale ===== */
+function finale(){const t=total("score"),rank=t>=6000?"Head Keeper":t>=4000?"Senior Keeper":"Apprentice Keeper";
+$("#finale").innerHTML=`<h2>${rank}</h2>${img("slide-009.jpg","Escaping the cage")}<p>Total score ${t} · ${total("stars")}/15 stars</p><div class="panel"><table style="width:100%"><tr><th>Enclosure</th><th>Stars</th><th>Best</th></tr>${SCENES.map(s=>`<tr><td>${s.title}</td><td>${stars(save.best[s.id].stars)}</td><td>${save.best[s.id].score}</td></tr>`).join("")}</table></div><div class="row"><button class="big" id="rewind">⏪ Rewind the tape</button></div>`;
+arm();show("finale");spawnConfetti();sfx.fanfare();$("#rewind").onclick=()=>{save.best={};persist();toMap();toast("Progress reset.");};}
+
+/* ===== handlers ===== */
+$("#enter").onclick=toMap;
+$("#mapBtn").onclick=toMap;
+$("#final").onclick=finale;
+$("#snd").onclick=()=>{save.mute=!save.mute;persist();renderSound();};
+$("#cards").onclick=e=>{const c=e.target.closest("[data-id]");if(c)brief(SCENES.find(s=>s.id===c.dataset.id));};
+document.addEventListener("keydown",e=>{
+if(modal.open)return; /* native dialog handles Enter and Escape */
+if(e.key==="Escape"){toMap();return;}
+if(e.key==="Enter"&&e.target===document.body&&$("#next")){$("#next").click();return;}
+if(!e.key.startsWith("Arrow"))return;
+if(keys){e.preventDefault();keys(e.key);return;}
+const list=$$(".screen.active button:not(:disabled)");if(!list.length)return;e.preventDefault();
+const step=/Right|Down/.test(e.key)?1:-1,at=list.indexOf(document.activeElement);
+list[at<0?0:(at+step+list.length)%list.length].focus();});
+$("#hero").innerHTML=img("slide-001.jpg","Zoo entrance gates");
+arm();
+setTimeout(()=>$("#pre").classList.add("gone"),900);
+updateHUD(); renderMap(); renderSound(); refreshIcons();
+})();
+</script>
+<!-- Assets required next to this file: slide-001.jpg, slide-002.jpg, slide-003.jpg, slide-004.jpg, slide-005.jpg, slide-006.jpg, slide-009.jpg -->
+</body>
+</html>
