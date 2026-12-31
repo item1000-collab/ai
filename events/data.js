@@ -86,5 +86,6 @@ const LESSONS = [
   { date: '2026-12-13', host: 'Peter', title: 'Simulated Realities Comics', url: './20261213-simulated-realities-comics/index.html' },
   { date: '2026-12-20', host: 'Peter', title: 'At the Crossroads', url: './20261220-at-the-crossroads/index.html' },
   { date: '2026-12-26', host: 'Peter', title: 'AI Canvas', url: './20261226-ai-canvas/index.html' },
+  { date: '2026-12-27', host: 'Peter', title: 'Zoo', url: './20261227-zoo/index.html' },
 
 ];
