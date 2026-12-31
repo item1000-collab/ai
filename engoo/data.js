@@ -162,9 +162,9 @@ const LESSONS = [
   { date: '2026-12-29', host: 'Katarina', title: 'Orson Welles Strategy', url: './20261229-orson-welles-strategy/index.html' },
   { date: '2026-12-30', host: 'Katarina', title: 'Friends (S4E10)', url: './20261230-friends-410/index.html' },
   { date: '2026-12-31', host: 'Jigna', title: 'Mind Your Language-105', url: './20261231-mind-105/index.html' },
-  { date: '2026-12-31', host: '', title: 'Friends (S4E11)', url: './20261231-friends-411/index.html' },
-  { date: '2027-01-01', host: '', title: 'Friends (S4E12)', url: './20270101-friends-412/index.html' },
-  { date: '2027-01-02', host: '', title: 'Friends (S4E13)', url: './20270102-friends-413/index.html' },
+  { date: '2027-01-03', host: '', title: 'Friends (S4E11)', url: './20270103-friends-411/index.html' },
+  { date: '2027-01-04', host: '', title: 'Friends (S4E12)', url: './20270104-friends-412/index.html' },
+  { date: '2027-01-05', host: '', title: 'Friends (S4E13)', url: './20270105-friends-413/index.html' },
 
 
 
